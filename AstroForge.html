@@ -1,0 +1,2828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AstroForge</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+:root{
+  --bg: #14171a;
+  --panel: #1b1f22;
+  --panel-2: #22262a;
+  --panel-3: #2a2f33;
+  --border: #3a4045;
+  --border-dim: #2a2f33;
+  --amber: #ffb000;
+  --amber-dim: #7a5400;
+  --amber-glow: rgba(255,176,0,0.55);
+  --text: #e8e6e1;
+  --text-dim: #9aa1a6;
+  --text-faint: #666d72;
+  --green: #6fcf97;
+  --green-dim: #2f4d3d;
+  --red: #ff6b5e;
+  --red-dim: #4d2f2c;
+  --font-display: 'Oswald', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --font-body: 'IBM Plex Sans', sans-serif;
+}
+
+*{ box-sizing: border-box; }
+
+html,body{
+  margin:0; padding:0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+body{
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(255,176,0,0.03), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(255,176,0,0.02), transparent 40%);
+}
+
+::selection{ background: var(--amber-dim); color: var(--text); }
+
+a{ color: var(--amber); }
+
+/* ---------- layout shell ---------- */
+.console{
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 18px 60px;
+}
+
+/* ---------- DSKY header ---------- */
+.dsky{
+  background: linear-gradient(180deg, var(--panel-3), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px 20px;
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  position: relative;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.03), 0 8px 24px rgba(0,0,0,0.35);
+}
+
+.dsky-brand{
+  display:flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dsky-brand .eyebrow{
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.dsky-brand h1{
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin: 0;
+  color: var(--text);
+}
+
+.dsky-brand h1 span{ color: var(--amber); }
+
+.dsky-displays{
+  display:flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.dsky-window{
+  background: #0c0d0e;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  min-width: 108px;
+  text-align: center;
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.6);
+}
+
+.dsky-window .lbl{
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.dsky-window .val{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 22px;
+  letter-spacing: 3px;
+  color: var(--amber);
+  text-shadow: 0 0 8px var(--amber-glow), 0 0 2px var(--amber-glow);
+}
+
+/* ---------- nav / keypad ---------- */
+.layout{
+  display:grid;
+  grid-template-columns: 220px 1fr;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+@media (max-width: 860px){
+  .layout{ grid-template-columns: 1fr; }
+}
+
+.keypad{
+  display:flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.keypad button{
+  display:flex;
+  align-items:center;
+  gap: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border-dim);
+  color: var(--text-dim);
+  border-radius: 6px;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 13px;
+  transition: border-color .12s ease, color .12s ease, background .12s ease;
+}
+
+.keypad button .num{
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--text-faint);
+  border: 1px solid var(--border-dim);
+  border-radius: 4px;
+  padding: 2px 6px;
+  min-width: 26px;
+  text-align:center;
+}
+
+.keypad button:hover{
+  border-color: var(--amber-dim);
+  color: var(--text);
+}
+
+.keypad button.active{
+  border-color: var(--amber);
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255,176,0,0.08), rgba(255,176,0,0.02));
+  box-shadow: inset 0 0 0 1px rgba(255,176,0,0.15);
+}
+
+.keypad button.active .num{
+  color: var(--bg);
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+/* ---------- panel ---------- */
+.panel{
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+  min-height: 420px;
+}
+
+.panel-title{
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 4px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.panel-title .tag{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--amber);
+  border: 1px solid var(--amber-dim);
+  border-radius: 4px;
+  padding: 2px 8px;
+  letter-spacing: 1px;
+}
+
+.panel-sub{
+  color: var(--text-dim);
+  font-size: 13px;
+  margin: 0 0 20px;
+}
+
+hr.rule{
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin: 18px 0;
+}
+
+/* ---------- generic components ---------- */
+.grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.card{
+  background: var(--panel-2);
+  border: 1px solid var(--border-dim);
+  border-radius: 8px;
+  padding: 14px 16px;
+  cursor: default;
+  transition: border-color 0.2s ease;
+}
+
+.card.clickable{ cursor: pointer; transition: border-color .12s ease; }
+.card.clickable:hover{ border-color: var(--amber-dim); }
+.card.selected{ border-color: var(--amber); }
+
+.card h3{
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: .5px;
+  margin: 0 0 8px;
+  color: var(--text);
+  display:flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card h3 .idchip{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--bg);
+  background: var(--text-faint);
+  border-radius: 3px;
+  padding: 1px 6px;
+  align-self: flex-start;
+}
+
+.card-image {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  background: var(--panel-3);
+  border: 1px solid var(--border-dim);
+}
+
+.spec-line{
+  display:flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  padding: 3px 0;
+  color: var(--text-dim);
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+.spec-line b{ color: var(--text); font-weight: 500; }
+.spec-line .mono{ font-family: var(--font-mono); color: var(--amber); }
+
+.note{
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.badge{
+  display:inline-block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: .5px;
+  border-radius: 4px;
+  padding: 2px 7px;
+  text-transform: uppercase;
+}
+.badge.ok{ background: var(--green-dim); color: var(--green); }
+.badge.no{ background: var(--red-dim); color: var(--red); }
+.badge.neutral{ background: #33383c; color: var(--text-dim); }
+.badge.warning{ background: #7a5400; color: var(--amber); }
+
+/* forms */
+.form-grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+  gap: 14px 18px;
+}
+
+.field{ display:flex; flex-direction: column; gap: 6px; }
+
+.field label{
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.field input[type=text], .field input[type=number], .field select{
+  background: #0f1113;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+.field input:focus, .field select:focus{
+  outline: none;
+  border-color: var(--amber);
+  box-shadow: 0 0 0 3px rgba(255,176,0,0.12);
+}
+
+/* toggle switch (tripulada) */
+.switch-row{
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  background: #0f1113;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 12px;
+}
+.switch-row .switch-label{
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  flex:1;
+}
+.rocker{
+  position: relative;
+  width: 52px;
+  height: 26px;
+  flex-shrink:0;
+}
+.rocker input{ opacity:0; width:0; height:0; position:absolute; }
+.rocker .track{
+  position:absolute; inset:0;
+  background: #33383c;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  transition: background .15s ease;
+}
+.rocker .knob{
+  position:absolute; top:2px; left:2px;
+  width:20px; height:20px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: transform .15s ease, background .15s ease;
+}
+.rocker input:checked + .track{ background: var(--amber-dim); }
+.rocker input:checked + .track + .knob{
+  transform: translateX(26px);
+  background: var(--amber);
+  box-shadow: 0 0 8px var(--amber-glow);
+}
+.switch-state{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-width: 28px;
+  text-align:right;
+  color: var(--text-dim);
+}
+
+button.btn{
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--amber);
+  color: #14171a;
+  border: none;
+  border-radius: 6px;
+  padding: 11px 20px;
+  cursor: pointer;
+  transition: filter .12s ease, transform .05s ease;
+}
+button.btn:hover{ filter: brightness(1.08); }
+button.btn:active{ transform: translateY(1px); }
+
+button.btn.ghost{
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+button.btn.ghost:hover{ border-color: var(--amber-dim); }
+
+button.btn.small{ padding: 7px 12px; font-size: 11.5px; }
+
+.btn-row{ display:flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+/* banners */
+.banner{
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  border-left: 3px solid;
+  line-height: 1.5;
+}
+.banner.warn{ background: rgba(255,176,0,0.06); border-color: var(--amber); color: var(--text); }
+.banner.ok{ background: rgba(111,207,151,0.07); border-color: var(--green); color: var(--text); }
+.banner.fail{ background: rgba(255,107,94,0.07); border-color: var(--red); color: var(--text); }
+.banner.info{ background: rgba(255,255,255,0.03); border-color: var(--text-faint); color: var(--text-dim); }
+.banner b{ color: inherit; }
+
+/* results readout */
+.readout{
+  background: #0f1113;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.readout .row{ display:flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.04); padding: 2px 0; }
+.readout .row span:first-child{ color: var(--text-faint); }
+.readout .row span:last-child{ color: var(--text); }
+.readout .section-label{
+  color: var(--amber);
+  letter-spacing: 1.5px;
+  font-size: 11px;
+  margin: 14px 0 6px;
+  text-transform: uppercase;
+}
+.readout .section-label:first-child{ margin-top: 0; }
+
+/* table */
+table.data{
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.data th{
+  text-align:left;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+table.data td{
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-dim);
+  color: var(--text-dim);
+}
+table.data tr.clickable{ cursor:pointer; }
+table.data tr.clickable:hover td{ color: var(--text); background: rgba(255,176,0,0.03); }
+
+.stat-strip{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.stat{
+  background: var(--panel-2);
+  border: 1px solid var(--border-dim);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.stat .n{ font-family: var(--font-mono); font-size: 22px; color: var(--amber); }
+.stat .l{ font-size: 11px; color: var(--text-faint); letter-spacing: .5px; text-transform: uppercase; margin-top: 2px; }
+
+.empty{
+  text-align:center;
+  padding: 50px 20px;
+  color: var(--text-faint);
+}
+.empty .glyph{ font-size: 34px; margin-bottom: 10px; opacity:.5; }
+
+pre.log{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: pre-wrap;
+  background: #0f1113;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  max-height: 480px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+
+.module-picker{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+  gap: 12px;
+}
+.module-card{
+  background: var(--panel-2);
+  border: 1px solid var(--border-dim);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor:pointer;
+}
+.module-card.selected{ border-color: var(--amber); box-shadow: inset 0 0 0 1px rgba(255,176,0,.2); }
+.module-card h4{ margin: 0 0 6px; font-family: var(--font-display); font-size: 14px; letter-spacing: .3px; }
+.module-card .cost{ font-family: var(--font-mono); color: var(--amber); font-size: 12px; }
+.module-card .prod{ font-size: 11.5px; color: var(--text-faint); margin-top: 4px; }
+
+/* Preview image styles */
+.preview-image {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  background: var(--panel-3);
+  border: 1px solid var(--border-dim);
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.preview-box {
+  background: var(--panel-2);
+  border: 1px solid var(--border-dim);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.preview-box h4 {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  margin: 0 0 6px 0;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.preview-box .preview-image {
+  height: 120px;
+  margin-bottom: 4px;
+}
+
+.preview-box .label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-faint);
+  text-align: center;
+  display: block;
+}
+
+.launch-site-status {
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.launch-site-status.ready {
+  background: rgba(111,207,151,0.1);
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+.launch-site-status.not-ready {
+  background: rgba(255,107,94,0.1);
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+
+/* ---------- Solar System Map ---------- */
+#solar-map-container {
+  position: relative;
+  width: 100%;
+  background: #0a0a0f;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+#solar-map {
+  width: 100%;
+  height: 600px;
+  display: block;
+  cursor: grab;
+}
+
+#solar-map:active {
+  cursor: grabbing;
+}
+
+.map-controls {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.map-controls button {
+  background: rgba(20, 23, 26, 0.85);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  backdrop-filter: blur(4px);
+  min-width: 36px;
+}
+
+.map-controls button:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.map-controls button.active {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: rgba(255,176,0,0.1);
+}
+
+.map-controls .time-display {
+  background: rgba(20, 23, 26, 0.85);
+  border: 1px solid var(--border);
+  color: var(--amber);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  backdrop-filter: blur(4px);
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  background: rgba(20, 23, 26, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-faint);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  max-width: 300px;
+}
+
+.map-legend span {
+  display: inline-block;
+  margin-right: 8px;
+}
+
+.map-legend .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 3px;
+}
+
+.map-tooltip {
+  position: absolute;
+  background: rgba(20, 23, 26, 0.95);
+  border: 1px solid var(--amber);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--text);
+  pointer-events: none;
+  display: none;
+  z-index: 20;
+  backdrop-filter: blur(4px);
+  min-width: 120px;
+}
+
+.map-tooltip .name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--amber);
+}
+
+.map-tooltip .info {
+  color: var(--text-dim);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.ship-status {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(20, 23, 26, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  min-width: 140px;
+  max-width: 200px;
+}
+
+.ship-status .ship-name {
+  color: var(--amber);
+  font-weight: bold;
+}
+
+.ship-status .status-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.ship-status .progress-bar {
+  width: 100%;
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 3px 0 6px;
+  overflow: hidden;
+}
+
+.ship-status .progress-bar .fill {
+  height: 100%;
+  background: var(--amber);
+  border-radius: 2px;
+  transition: width 0.3s;
+}
+
+/* Responsive map */
+@media (max-width: 768px) {
+  #solar-map {
+    height: 400px;
+  }
+  .map-controls {
+    bottom: 8px;
+    right: 8px;
+  }
+  .map-controls button {
+    padding: 4px 6px;
+    font-size: 8px;
+    min-width: 28px;
+  }
+  .map-legend {
+    display: none;
+  }
+  .ship-status {
+    top: 8px;
+    right: 8px;
+    font-size: 8px;
+    padding: 6px 10px;
+    min-width: 100px;
+    max-width: 150px;
+  }
+}
+
+/* Mission list in map */
+.mission-list {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  background: rgba(20, 23, 26, 0.85);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-faint);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+  max-height: 180px;
+  overflow-y: auto;
+  min-width: 100px;
+  max-width: 180px;
+}
+
+.mission-list .mission-item {
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  color: var(--text-dim);
+}
+
+.mission-list .mission-item.active {
+  color: var(--amber);
+}
+
+.mission-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.mission-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mission-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="console">
+
+  <div class="dsky">
+    <div class="dsky-brand">
+      <div class="eyebrow">PROGRAMA DE VUELO &middot; CONTROL DE MISIÓN</div>
+      <h1>ASTRO<span>FORGE</span></h1>
+    </div>
+    <div class="dsky-displays">
+      <div class="dsky-window">
+        <div class="lbl">Prog</div>
+        <div class="val" id="dsky-prog">01</div>
+      </div>
+      <div class="dsky-window">
+        <div class="lbl">Día</div>
+        <div class="val" id="dsky-dia">0000</div>
+      </div>
+      <div class="dsky-window">
+        <div class="lbl">Colonos</div>
+        <div class="val" id="dsky-pop">0000</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav class="keypad" id="keypad"></nav>
+    <main class="panel" id="panel-content"></main>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   DATA
+   ========================================================= */
+
+const DESTINOS = [
+  {id:1, nombre:"Tierra (LEO)", dvReq:9400, tiempoViaje:0, oxReq:0, gravedad:1, atmosfera:1, recursosLocales:"Biosphere", peligros:"Radiación", dificultad:1, type:"planeta", baseLaunchCost:0},
+  {id:2, nombre:"Luna", dvReq:12600, tiempoViaje:3, oxReq:30, gravedad:0.17, atmosfera:0, recursosLocales:"Helio-3, Agua (polos)", peligros:"Radiación, Polvo", dificultad:2, type:"satélite", baseLaunchCost:20},
+  {id:3, nombre:"Marte", dvReq:12600, tiempoViaje:210, oxReq:2100, gravedad:0.38, atmosfera:0.1, recursosLocales:"Agua, CO2, Metales", peligros:"Tormentas polvo, Radiación", dificultad:3, type:"planeta", baseLaunchCost:50},
+  {id:4, nombre:"Asteroide", dvReq:14500, tiempoViaje:300, oxReq:3000, gravedad:0.05, atmosfera:0, recursosLocales:"Metales, Agua", peligros:"Microgravedad, Radiación", dificultad:4, type:"asteroide", baseLaunchCost:40},
+  {id:5, nombre:"Europa (Luna de Júpiter)", dvReq:17500, tiempoViaje:600, oxReq:6000, gravedad:0.13, atmosfera:0.01, recursosLocales:"Agua (océano), Sales", peligros:"Radiación extrema, Criogenia", dificultad:5, type:"satélite", baseLaunchCost:80},
+  {id:6, nombre:"Venus", dvReq:18000, tiempoViaje:120, oxReq:0, gravedad:0.91, atmosfera:92, recursosLocales:"CO2, Ácido sulfúrico", peligros:"Efecto invernadero extremo, Presión", dificultad:5, type:"planeta", baseLaunchCost:60},
+  {id:7, nombre:"Fobos (Luna de Marte)", dvReq:13500, tiempoViaje:150, oxReq:1500, gravedad:0.002, atmosfera:0, recursosLocales:"Polvo, Minerales", peligros:"Microgravedad, Radiación", dificultad:3, type:"satélite", baseLaunchCost:30},
+  {id:8, nombre:"Ganímedes (Luna de Júpiter)", dvReq:19000, tiempoViaje:700, oxReq:7000, gravedad:0.15, atmosfera:0.001, recursosLocales:"Agua, Hielo", peligros:"Radiación alta, Criogenia", dificultad:4, type:"satélite", baseLaunchCost:90},
+  {id:9, nombre:"Titán (Luna de Saturno)", dvReq:21000, tiempoViaje:800, oxReq:8000, gravedad:0.14, atmosfera:1.45, recursosLocales:"Metano, Nitrógeno, Agua", peligros:"Temperaturas extremas, Criogenia", dificultad:5, type:"satélite", baseLaunchCost:100},
+  {id:10, nombre:"Ceres (Planeta Enano)", dvReq:15500, tiempoViaje:400, oxReq:4000, gravedad:0.03, atmosfera:0.001, recursosLocales:"Agua, Metales, Sales", peligros:"Baja gravedad, Radiación", dificultad:3, type:"planeta enano", baseLaunchCost:45}
+];
+
+const VEHICULOS = [
+  {id:1, nombre:"Starship", masaSeca1:200, masaSeca2:120, combustible1:3400, combustible2:1500, isp1:363, isp2:380, capacidadCarga:150, capacidadOxigeno:100, permitidoTripulacion:true,
+    descripcion:"Etapa 1 (Super Heavy): 33 motores Raptor\nEtapa 2 (Starship): 3 motores Raptor + 3 Vacuum", nota:"Ideal para misiones pesadas a Marte", requiredPop:0, requiredResources:0, requiredModules:0},
+  {id:2, nombre:"Falcon Heavy", masaSeca1:138, masaSeca2:4, combustible1:1100, combustible2:110, isp1:311, isp2:348, capacidadCarga:63.8, capacidadOxigeno:80, permitidoTripulacion:false,
+    descripcion:"Etapa 1: 3 cores × 9 motores Merlin\nEtapa 2: 1 motor Merlin Vacuum", nota:"Excelente para misiones lunares", requiredPop:0, requiredResources:0, requiredModules:0},
+  {id:3, nombre:"SLS Bloque 1", masaSeca1:95, masaSeca2:3.5, combustible1:730, combustible2:90, isp1:366, isp2:462, capacidadCarga:95, capacidadOxigeno:90, permitidoTripulacion:false,
+    descripcion:"Etapa 1: 4 motores RS-25 + 2 SRBs\nEtapa 2: 1 motor RL10", nota:"Bueno para misiones científicas", requiredPop:0, requiredResources:0, requiredModules:0},
+  {id:4, nombre:"SLS Bloque 2", masaSeca1:105, masaSeca2:5, combustible1:930, combustible2:150, isp1:366, isp2:462, capacidadCarga:130, capacidadOxigeno:120, permitidoTripulacion:true,
+    descripcion:"Etapa 1: 4 motores RS-25 + 2 SRBs mejorados\nEtapa 2: 4 motores RL10", nota:"El más potente para misiones profundas", requiredPop:10, requiredResources:100, requiredModules:3},
+  {id:5, nombre:"New Glenn", masaSeca1:100, masaSeca2:15, combustible1:800, combustible2:200, isp1:350, isp2:370, capacidadCarga:45, capacidadOxigeno:85, permitidoTripulacion:false,
+    descripcion:"Etapa 1: 7 motores BE-4\nEtapa 2: 2 motores BE-3U", nota:"Competencia directa al Falcon Heavy", requiredPop:5, requiredResources:50, requiredModules:2},
+  {id:6, nombre:"Vulcan Centaur", masaSeca1:120, masaSeca2:10, combustible1:900, combustible2:120, isp1:340, isp2:365, capacidadCarga:27, capacidadOxigeno:80, permitidoTripulacion:false,
+    descripcion:"Etapa 1: 2 motores BE-4\nEtapa 2: 2 motores RL10", nota:"Versátil para misiones comerciales", requiredPop:3, requiredResources:30, requiredModules:1},
+  {id:7, nombre:"Neutron", masaSeca1:50, masaSeca2:8, combustible1:400, combustible2:80, isp1:330, isp2:360, capacidadCarga:8, capacidadOxigeno:60, permitidoTripulacion:false,
+    descripcion:"Etapa 1: 9 motores Archimedes\nEtapa 2: 1 motor Archimedes Vacuum", nota:"Pequeño pero eficiente", requiredPop:0, requiredResources:0, requiredModules:0},
+  {id:8, nombre:"Starship Super Heavy", masaSeca1:250, masaSeca2:150, combustible1:4000, combustible2:1800, isp1:370, isp2:390, capacidadCarga:200, capacidadOxigeno:150, permitidoTripulacion:true,
+    descripcion:"Etapa 1: 35 motores Raptor mejorados\nEtapa 2: 6 motores Raptor + 3 Vacuum", nota:"¡La versión más potente del Starship!", requiredPop:20, requiredResources:200, requiredModules:5}
+];
+
+const TIPOS_MODULO = [
+  {id:1, nombre:"Hábitat", costoRecursos:20, produccion:10, mensajeConstruccion:"Capacidad aumentada a %d personas"},
+  {id:2, nombre:"Invernadero", costoRecursos:15, produccion:50, mensajeConstruccion:"Producción de comida: %d kg/día"},
+  {id:3, nombre:"Paneles Solares", costoRecursos:5, produccion:20, mensajeConstruccion:"Producción de energía: %d kWh/día"},
+  {id:4, nombre:"Planta de Oxígeno", costoRecursos:10, produccion:10, mensajeConstruccion:"Producción de oxígeno: %d kg/día"}
+];
+
+const GRAVEDAD_G = 9.81;
+
+/* =========================================================
+   ORIGIN DELTA-V MULTIPLIERS (Option 1)
+   ========================================================= */
+
+const ORIGIN_DV_MULTIPLIERS = {
+  1: { name: 'Tierra', multiplier: 1.0, desc: 'Base - desde la superficie terrestre' },
+  2: { name: 'Luna', multiplier: 0.30, desc: 'Baja gravedad, sin atmósfera' },
+  3: { name: 'Marte', multiplier: 0.45, desc: 'Gravedad baja, atmósfera delgada' },
+  4: { name: 'Asteroide', multiplier: 0.15, desc: 'Microgravedad, sin atmósfera' },
+  5: { name: 'Europa', multiplier: 0.25, desc: 'Baja gravedad, atmósfera muy delgada' },
+  6: { name: 'Venus', multiplier: 0.80, desc: 'Gravedad alta, atmósfera extremadamente densa' },
+  7: { name: 'Fobos', multiplier: 0.10, desc: 'Microgravedad extrema, sin atmósfera' },
+  8: { name: 'Ganímedes', multiplier: 0.28, desc: 'Baja gravedad, atmósfera muy delgada' },
+  9: { name: 'Titán', multiplier: 0.35, desc: 'Gravedad baja, atmósfera densa' },
+  10: { name: 'Ceres', multiplier: 0.20, desc: 'Gravedad muy baja, sin atmósfera' }
+};
+
+function getOriginDVMultiplier(fromId) {
+  return ORIGIN_DV_MULTIPLIERS[fromId] || { multiplier: 1.0, desc: 'Origen desconocido' };
+}
+
+function calcularDVRequeridoDesdeOrigen(destino, fromId) {
+  const baseDV = destino.dvReq;
+  const originData = getOriginDVMultiplier(fromId);
+  const effectiveDV = baseDV * originData.multiplier;
+  return {
+    base: baseDV,
+    effective: effectiveDV,
+    multiplier: originData.multiplier,
+    saved: baseDV - effectiveDV,
+    desc: originData.desc
+  };
+}
+
+/* =========================================================
+   IMAGE MAPS
+   ========================================================= */
+
+const VEHICLE_IMAGES = {
+  1: 'https://thecampanile.org/wp-content/uploads/2023/05/starship_cmyk-900x681.jpg',
+  2: 'https://media-cldnry.s-nbcnews.com/image/upload/t_fit-560w,f_auto,q_auto:best/newscms/2017_31/2089571/spacex-falcon-heavy-pad-39a.jpg',
+  3: 'https://cdn.mos.cms.futurecdn.net/eTp6sMhSPAWFf3Y6ndX82K.jpg',
+  4: 'https://www.nasa.gov/wp-content/uploads/2024/06/4827-b1b-crew-inflight-srb-markings-rev1-adj.jpg?w=768',
+  5: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZRWRbKK262aHL1Sku9I__sK9m2KRwk38i3Apce2ZNzAYW03Ewoij0tQg&s=10',
+  6: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiRFJLH2PIuoTBIORuqonxqI-MSj50Bn4xE_sdKDRgXPdQ-vmPtu5JeRue&s=10',
+  7: 'https://i0.wp.com/spacenews.com/wp-content/uploads/2024/11/Screenshot-2024-11-03-at-4.57.16%E2%80%AFPM.png?fit=2118%2C1378&ssl=1',
+  8: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS8VraE-FMBqWip_4AcNwOhsIMi-SkRWRNBe0bS5EM9z1sTJq_sE23RVaPv&s=10'
+};
+
+const DESTINATION_IMAGES = {
+  1: 'https://images-assets.nasa.gov/image/9410696/9410696~small.jpg',
+  2: 'https://images-assets.nasa.gov/image/PIA02442/PIA02442~small.jpg',
+  3: 'https://images-assets.nasa.gov/image/PIA07893/PIA07893~small.jpg',
+  4: 'https://images-assets.nasa.gov/image/PIA24471/PIA24471~thumb.jpg?as=webp',
+  5: 'https://images-assets.nasa.gov/image/PIA26331/PIA26331~medium.jpg',
+  6: 'https://images-assets.nasa.gov/image/PIA00270/PIA00270~medium.jpg',
+  7: 'https://images-assets.nasa.gov/image/PIA10368/PIA10368~medium.jpg',
+  8: 'https://images-assets.nasa.gov/image/PIA01666/PIA01666~small.jpg',
+  9: 'https://images-assets.nasa.gov/image/PIA06139/PIA06139~orig.jpg',
+  10: 'https://images-assets.nasa.gov/image/PIA21079/PIA21079~small.jpg'
+};
+
+/* =========================================================
+   SOLAR SYSTEM DATA - All in Spanish!
+   ========================================================= */
+
+const PLANET_COLORS = {
+  1: '#4a9eff',
+  2: '#adadad',
+  3: '#e74c3c',
+  4: '#8b8b8b',
+  5: '#5dade2',
+  6: '#f39c12',
+  7: '#7f8c8d',
+  8: '#85c1e9',
+  9: '#d4a574',
+  10: '#b7950b'
+};
+
+const PLANET_SIZES = {
+  1: 12, 2: 6, 3: 10, 4: 5, 5: 8, 6: 12, 7: 4, 8: 8, 9: 10, 10: 7
+};
+
+// Solar System in SPANISH!
+const SOLAR_ORBITS = {
+  'mercurio': { dist: 30, speed: 4.74, color: '#b5b5b5', size: 5 },
+  'venus': { dist: 55, speed: 1.85, color: '#f39c12', size: 8 },
+  'tierra': { dist: 80, speed: 1.0, color: '#4a9eff', size: 10 },
+  'marte': { dist: 110, speed: 0.53, color: '#e74c3c', size: 8 },
+  'ceres': { dist: 145, speed: 0.38, color: '#b7950b', size: 5 },
+  'jupiter': { dist: 200, speed: 0.20, color: '#d4a574', size: 18 },
+  'saturno': { dist: 275, speed: 0.13, color: '#e8c99b', size: 16 },
+  'urano': { dist: 350, speed: 0.08, color: '#7ec8e3', size: 12 },
+  'neptuno': { dist: 420, speed: 0.06, color: '#3b4cb8', size: 11 },
+  'pluton': { dist: 480, speed: 0.04, color: '#c9b8a0', size: 4 }
+};
+
+// Moon systems in SPANISH!
+const MOON_SYSTEMS = {
+  'tierra': { moons: [{ id: 2, name: 'Luna', orbitRadius: 20, speed: 13.37, color: '#adadad', size: 5 }] },
+  'marte': { moons: [{ id: 7, name: 'Fobos', orbitRadius: 15, speed: 8.0, color: '#7f8c8d', size: 3 }] },
+  'jupiter': { moons: [{ id: 5, name: 'Europa', orbitRadius: 28, speed: 3.0, color: '#5dade2', size: 6 }, { id: 8, name: 'Ganímedes', orbitRadius: 38, speed: 1.8, color: '#85c1e9', size: 7 }] },
+  'saturno': { moons: [{ id: 9, name: 'Titán', orbitRadius: 35, speed: 2.2, color: '#d4a574', size: 8 }] }
+};
+
+const ASTEROID_BELT = { inner: 125, outer: 165, count: 300 };
+const KUIPER_BELT = { inner: 450, outer: 510, count: 150 };
+
+function getPlanetPosition(planetName, time) {
+  const data = SOLAR_ORBITS[planetName];
+  if (!data) return { x: 0, y: 0 };
+  const angle = time * data.speed * 0.3;
+  return { x: Math.cos(angle) * data.dist, y: Math.sin(angle) * data.dist * 0.6 };
+}
+
+function getMoonPosition(moonId, parentPlanet, time) {
+  const system = MOON_SYSTEMS[parentPlanet];
+  if (!system) return { x: 0, y: 0 };
+  const moonData = system.moons.find(m => m.id === moonId);
+  if (!moonData) return { x: 0, y: 0 };
+  const parentPos = getPlanetPosition(parentPlanet, time);
+  const angle = time * moonData.speed * 0.3;
+  return {
+    x: parentPos.x + Math.cos(angle) * moonData.orbitRadius,
+    y: parentPos.y + Math.sin(angle) * moonData.orbitRadius * 0.6
+  };
+}
+
+function getCelestialPosition(bodyId, time) {
+  if (bodyId === 1) return getPlanetPosition('tierra', time);
+  if (bodyId === 2) return getMoonPosition(2, 'tierra', time);
+  if (bodyId === 3) return getPlanetPosition('marte', time);
+  if (bodyId === 4) {
+    const angle = time * 0.3 + 123;
+    const dist = ASTEROID_BELT.inner + (ASTEROID_BELT.outer - ASTEROID_BELT.inner) * 0.5;
+    return { x: Math.cos(angle) * dist, y: Math.sin(angle) * dist * 0.6 };
+  }
+  if (bodyId === 5) return getMoonPosition(5, 'jupiter', time);
+  if (bodyId === 6) return getPlanetPosition('venus', time);
+  if (bodyId === 7) return getMoonPosition(7, 'marte', time);
+  if (bodyId === 8) return getMoonPosition(8, 'jupiter', time);
+  if (bodyId === 9) return getMoonPosition(9, 'saturno', time);
+  if (bodyId === 10) return getPlanetPosition('ceres', time);
+  return { x: 0, y: 0 };
+}
+
+function generateAsteroidBelt(time) {
+  const asteroids = [];
+  const seed = Math.floor(time * 50) % 10000;
+  for (let i = 0; i < ASTEROID_BELT.count; i++) {
+    const angle = (i * 137.508 + seed * 0.01) % (Math.PI * 2);
+    const dist = ASTEROID_BELT.inner + (i * 0.15 + Math.sin(i * 1.7 + time * 0.02) * 15) % (ASTEROID_BELT.outer - ASTEROID_BELT.inner);
+    const yOffset = Math.sin(i * 2.3 + time * 0.01) * 0.15;
+    asteroids.push({
+      x: Math.cos(angle) * dist,
+      y: Math.sin(angle) * dist * 0.6 + yOffset * dist * 0.2,
+      size: 1 + Math.sin(i * 1.1) * 0.8,
+      brightness: 0.3 + Math.sin(i * 0.7) * 0.2
+    });
+  }
+  return asteroids;
+}
+
+function generateKuiperBelt(time) {
+  const kuiper = [];
+  const seed = Math.floor(time * 30 + 9999) % 10000;
+  for (let i = 0; i < KUIPER_BELT.count; i++) {
+    const angle = (i * 197.508 + seed * 0.01) % (Math.PI * 2);
+    const dist = KUIPER_BELT.inner + (i * 0.2 + Math.sin(i * 2.1 + time * 0.01) * 20) % (KUIPER_BELT.outer - KUIPER_BELT.inner);
+    const yOffset = Math.sin(i * 1.8 + time * 0.008) * 0.2;
+    kuiper.push({
+      x: Math.cos(angle) * dist,
+      y: Math.sin(angle) * dist * 0.6 + yOffset * dist * 0.15,
+      size: 0.5 + Math.sin(i * 0.9) * 0.5,
+      brightness: 0.2 + Math.sin(i * 0.5) * 0.15
+    });
+  }
+  return kuiper;
+}
+
+/* =========================================================
+   LAUNCH SITE VALIDATION
+   ========================================================= */
+
+function checkLaunchSite(destinoId, vehiculoId) {
+  const colonia = getColonia(destinoId);
+  const vehiculo = getVehiculo(vehiculoId);
+  const destino = getDestino(destinoId);
+  
+  if (!colonia || !vehiculo || !destino) return { ready: false, reason: "Datos inválidos" };
+  
+  if (colonia.poblacion === 0 && destinoId !== 1) {
+    return { ready: false, reason: `No hay colonia en ${destino.nombre}. Necesitas establecer una colonia primero.` };
+  }
+  
+  if (colonia.poblacion < vehiculo.requiredPop) {
+    return { ready: false, reason: `Población insuficiente. Necesitas ${vehiculo.requiredPop} colonos (tienes ${colonia.poblacion}).` };
+  }
+  
+  if (colonia.recursos < vehiculo.requiredResources) {
+    return { ready: false, reason: `Recursos insuficientes. Necesitas ${vehiculo.requiredResources} t (tienes ${colonia.recursos.toFixed(1)} t).` };
+  }
+  
+  const totalModules = colonia.habitats + colonia.invernaderos + colonia.panelesSolares + colonia.plantasOxigeno;
+  if (totalModules < vehiculo.requiredModules) {
+    return { ready: false, reason: `Módulos insuficientes. Necesitas ${vehiculo.requiredModules} módulos (tienes ${totalModules}).` };
+  }
+  
+  if (destinoId === 1) {
+    return { ready: true, reason: "Lanzamiento desde Tierra (Base Central)" };
+  }
+  
+  const launchCost = destino.baseLaunchCost || 20;
+  if (colonia.recursos < launchCost) {
+    return { ready: false, reason: `Recursos insuficientes para lanzamiento. Necesitas ${launchCost} t (tienes ${colonia.recursos.toFixed(1)} t).` };
+  }
+  
+  return { ready: true, reason: `Listo para lanzar desde ${destino.nombre}` };
+}
+
+/* =========================================================
+   MODEL HELPERS
+   ========================================================= */
+
+function crearColonia(){
+  return {poblacion:0, recursos:0, comida:0, oxigeno:0, energia:0, habitats:0, invernaderos:0, panelesSolares:0, plantasOxigeno:0};
+}
+function clamp0(v){ return Math.max(0, v); }
+
+function autonomiaComida(c){ return c.poblacion > 0 ? c.comida / (c.poblacion*0.5) : Infinity; }
+function autonomiaOxigeno(c){ return c.poblacion > 0 ? c.oxigeno / (c.poblacion*0.2) : Infinity; }
+function autonomiaEnergia(c){ return c.poblacion > 0 ? c.energia / (c.poblacion*0.3) : Infinity; }
+function autonomiaTotal(c){
+  if(c.poblacion === 0) return Infinity;
+  return (autonomiaComida(c) + autonomiaOxigeno(c) + autonomiaEnergia(c)) / 3;
+}
+function estadoColonia(c){
+  if(c.poblacion === 0) return "SIN COLONIA";
+  const a = autonomiaTotal(c);
+  if(a > 100) return "AUTOSUFICIENTE";
+  if(a > 30) return "SEMI-AUTÓNOMA";
+  return "DEPENDIENTE";
+}
+function fmtAutonomia(v){ return v === Infinity ? "∞" : v.toFixed(2); }
+
+/* =========================================================
+   CalculosUtil.java
+   ========================================================= */
+
+function calcularDeltaV(vehiculo, carga, tripulada){
+  const tripulacion = tripulada ? 2 : 0;
+  const pesoTripulacion = tripulacion * 2;
+
+  const masaInicial1 = vehiculo.masaSeca1 + vehiculo.masaSeca2 + carga + pesoTripulacion + vehiculo.combustible1 + vehiculo.combustible2;
+  const masaFinal1   = vehiculo.masaSeca1 + vehiculo.masaSeca2 + carga + pesoTripulacion + vehiculo.combustible2;
+  const dv1 = vehiculo.isp1 * GRAVEDAD_G * Math.log(masaInicial1 / masaFinal1);
+
+  const masaInicial2 = vehiculo.masaSeca2 + carga + pesoTripulacion + vehiculo.combustible2;
+  const masaFinal2   = vehiculo.masaSeca2 + carga + pesoTripulacion;
+  const dv2 = vehiculo.isp2 * GRAVEDAD_G * Math.log(masaInicial2 / masaFinal2);
+
+  return dv1 + dv2;
+}
+
+function calcularOxigenoNecesario(destino, vehiculo, tripulada){
+  if(!tripulada) return 0;
+  let oxigeno = vehiculo.capacidadOxigeno;
+  if(destino.id === 4 || destino.id === 5) oxigeno *= 1.5;
+  return oxigeno;
+}
+
+/* =========================================================
+   EventoService.java
+   ========================================================= */
+
+function generarEvento(destino){
+  const rand = Math.floor(Math.random() * 20) + 1;
+  let mensaje = "Ninguno", afectaExito = false, penalizacion = 0;
+
+  if(rand <= 3){
+    if(rand === 1) mensaje = "¡Viento favorable! Tiempo de viaje reducido.";
+    else if(rand === 2) mensaje = "¡Descubrimiento de recursos en el camino! +10% de carga útil.";
+    else mensaje = "¡Comunicaciones mejoradas! +5% de eficiencia.";
+  } else if(rand <= 8){
+    if(rand === 4){ mensaje = "Tormenta solar leve. Pérdida del 5% de delta-V."; afectaExito = true; penalizacion = 0.05; }
+    else if(rand === 5) mensaje = "Fallo en sistema de navegación. Retraso de 10 días.";
+    else if(rand === 6){ mensaje = "Pérdida de 5% de combustible por fuga."; afectaExito = true; penalizacion = 0.05; }
+    else if(rand === 7) mensaje = "Comunicaciones interrumpidas por 5 días.";
+    else mensaje = "Panel solar dañado. -10% de energía.";
+  } else if(rand <= 12){
+    if(rand === 9 && destino.id === 3){ mensaje = "¡TORMENTA DE POLVO EN MARTE! +15% de delta-V requerido."; afectaExito = true; penalizacion = 0.15; }
+    else if(rand === 10 && destino.id === 5){ mensaje = "¡RADIACIÓN EXTREMA EN EUROPA! -20% de eficiencia."; afectaExito = true; penalizacion = 0.20; }
+    else if(rand === 11 && destino.id === 2) mensaje = "Polvo lunar en paneles. -10% de energía.";
+    else mensaje = "Micro-meteorito. Daños menores.";
+  } else if(rand <= 14){
+    if(rand === 13){ mensaje = "¡FALLA EN MOTOR PRINCIPAL! +25% de delta-V requerido."; afectaExito = true; penalizacion = 0.25; }
+    else mensaje = "Pérdida de 20% de oxígeno por fuga.";
+  }
+
+  return {mensaje, afectaExito, penalizacion};
+}
+
+/* =========================================================
+   STATE
+   ========================================================= */
+
+const state = {
+  destinos: DESTINOS,
+  vehiculos: VEHICULOS,
+  colonias: {},
+  historial: [],
+  diasTranscurridos: 0,
+  misionPlanificada: null,
+  log: [],
+  mapTime: 0,
+  mapTimeSpeed: 1,
+  mapZoom: 1,
+  mapOffsetX: 0,
+  mapOffsetY: 0,
+  isDragging: false,
+  dragStartX: 0,
+  dragStartY: 0,
+  selectedDestinoId: null,
+  activeMissions: [],
+  lastFrameTime: 0
+};
+
+DESTINOS.forEach(d => { state.colonias[d.id] = crearColonia(); });
+
+function getDestino(id){ return state.destinos.find(d => d.id === Number(id)); }
+function getVehiculo(id){ return state.vehiculos.find(v => v.id === Number(id)); }
+function getColonia(destinoId){ return state.colonias[destinoId]; }
+
+function actualizarBase(destinoId, carga, tripulada){
+  const c = getColonia(destinoId);
+  c.recursos = clamp0(c.recursos + carga);
+  if(tripulada) c.poblacion = Math.max(0, c.poblacion + 2);
+  c.comida  = clamp0(c.comida  + carga*0.1);
+  c.oxigeno = clamp0(c.oxigeno + carga*0.05);
+  c.energia = clamp0(c.energia + carga*0.08);
+}
+
+function avanzarTiempo(dias){
+  state.diasTranscurridos += dias;
+  const crisis = [];
+  for(const destino of state.destinos){
+    const c = getColonia(destino.id);
+    if(c.poblacion > 0){
+      c.comida  = clamp0(c.comida  - c.poblacion*0.5*dias);
+      c.oxigeno = clamp0(c.oxigeno - c.poblacion*0.2*dias);
+      c.energia = clamp0(c.energia - c.poblacion*0.3*dias);
+
+      c.comida  = clamp0(c.comida  + c.invernaderos*50*dias);
+      c.oxigeno = clamp0(c.oxigeno + c.plantasOxigeno*10*dias);
+      c.energia = clamp0(c.energia + c.panelesSolares*20*dias);
+
+      if(c.comida === 0){ crisis.push(`¡CRISIS EN ${destino.nombre}! Sin comida.`); c.poblacion = Math.max(0, c.poblacion - 1); }
+      if(c.oxigeno === 0){ crisis.push(`¡CRISIS EN ${destino.nombre}! Sin oxígeno.`); c.poblacion = Math.max(0, c.poblacion - 1); }
+      if(c.energia === 0){ crisis.push(`¡CRISIS EN ${destino.nombre}! Sin energía.`); }
+    }
+  }
+  return crisis;
+}
+
+function agregarHistorial(mision){
+  state.historial.unshift(mision);
+  if(state.historial.length > 10) state.historial.pop();
+}
+
+function validarMision(vehiculo, destino, carga, tripulada, dvTotal, fromId){
+  if(carga > vehiculo.capacidadCarga) return false;
+  
+  // Use origin-based delta-V!
+  const dvReq = calcularDVRequeridoDesdeOrigen(destino, fromId);
+  if(dvTotal < dvReq.effective) return false;
+  
+  if(tripulada){
+    const oxigeno = calcularOxigenoNecesario(destino, vehiculo, tripulada);
+    if(oxigeno < destino.oxReq) return false;
+  }
+  
+  const launchCheck = checkLaunchSite(fromId, vehiculo.id);
+  if (!launchCheck.ready) return false;
+  
+  return true;
+}
+
+function construirMision({nombre, destinoId, vehiculoId, carga, tripulada, fromId}){
+  const destino = getDestino(destinoId);
+  const vehiculo = getVehiculo(vehiculoId);
+  const warnings = [];
+
+  if(!vehiculo.permitidoTripulacion && tripulada){
+    warnings.push("Este vehículo NO permite misiones tripuladas. Se configuró automáticamente como misión no tripulada (solo carga).");
+    tripulada = false;
+  }
+  if(destino.id === 5 && tripulada){
+    warnings.push("Europa tiene altos niveles de radiación extrema. No se recomiendan misiones tripuladas a este destino.");
+  }
+
+  const launchCheck = checkLaunchSite(fromId, vehiculo.id);
+  if (!launchCheck.ready) {
+    warnings.push(`🚫 ${launchCheck.reason}`);
+  }
+
+  const dvTotal = calcularDeltaV(vehiculo, carga, tripulada);
+  const dvReq = calcularDVRequeridoDesdeOrigen(destino, fromId);
+  const exitosa = validarMision(vehiculo, destino, carga, tripulada, dvTotal, fromId);
+
+  const mision = {
+    nombre, destinoId: destino.id, vehiculoId: vehiculo.id,
+    carga, tripulada, dvTotal, dvReqEffective: dvReq.effective,
+    dvReqBase: dvReq.base, dvMultiplier: dvReq.multiplier,
+    exitosa, mensajeEvento: "Ninguno", penalizacionDv: 0,
+    fromId: fromId
+  };
+
+  return {mision, warnings, launchCheck, dvReq};
+}
+
+function ejecutarSimulacion(misionBase){
+  const destino = getDestino(misionBase.destinoId);
+  const vehiculo = getVehiculo(misionBase.vehiculoId);
+  const evento = generarEvento(destino);
+  const fromDestino = getDestino(misionBase.fromId);
+
+  const dvReq = calcularDVRequeridoDesdeOrigen(destino, misionBase.fromId);
+  let dvReqAjustado = dvReq.effective;
+  const eventInfo = {show:false, message:null, adjusted:false};
+  
+  if(evento.afectaExito){
+    dvReqAjustado = dvReqAjustado * (1 + evento.penalizacion);
+    eventInfo.show = true;
+    eventInfo.message = evento.mensaje;
+    eventInfo.adjusted = true;
+  } else if(evento.mensaje !== "Ninguno"){
+    eventInfo.show = true;
+    eventInfo.message = evento.mensaje;
+  }
+
+  const launchCheck = checkLaunchSite(misionBase.fromId, vehiculo.id);
+  
+  let exito = true;
+  const razones = [];
+  
+  if (!launchCheck.ready) {
+    exito = false;
+    razones.push(launchCheck.reason);
+  }
+  if(misionBase.dvTotal < dvReqAjustado){ 
+    exito = false; 
+    razones.push(`Delta-V insuficiente. Necesitas ${dvReqAjustado.toFixed(2)} m/s (tienes ${misionBase.dvTotal.toFixed(2)} m/s).`); 
+  }
+  if(misionBase.carga > vehiculo.capacidadCarga){ exito = false; razones.push("Masa de carga excede la capacidad máxima."); }
+  const oxigenoDisponible = calcularOxigenoNecesario(destino, vehiculo, misionBase.tripulada);
+  if(misionBase.tripulada && oxigenoDisponible < destino.oxReq){ exito = false; razones.push("Oxígeno insuficiente."); }
+
+  let crisis = [];
+  const fromColonia = getColonia(misionBase.fromId);
+  const launchCost = fromDestino ? fromDestino.baseLaunchCost || 20 : 20;
+  
+  if (exito && misionBase.fromId !== 1) {
+    fromColonia.recursos = clamp0(fromColonia.recursos - launchCost);
+  }
+
+  if(exito){
+    actualizarBase(destino.id, misionBase.carga, misionBase.tripulada);
+    crisis = avanzarTiempo(destino.tiempoViaje);
+    
+    state.activeMissions.push({
+      id: Date.now() + Math.random() * 1000,
+      name: misionBase.nombre,
+      fromId: misionBase.fromId,
+      toId: destino.id,
+      progress: 0,
+      totalTime: destino.tiempoViaje || 1,
+      elapsed: 0,
+      ship: vehiculo.nombre,
+      tripulada: misionBase.tripulada,
+      completed: false,
+      startTime: state.mapTime
+    });
+  }
+
+  const misionFinal = Object.assign({}, misionBase, {
+    exitosa: exito,
+    mensajeEvento: evento.mensaje,
+    penalizacionDv: evento.penalizacion,
+    fromNombre: fromDestino ? fromDestino.nombre : "Tierra",
+    dvReqEffective: dvReq.effective,
+    dvReqBase: dvReq.base,
+    dvMultiplier: dvReq.multiplier
+  });
+
+  agregarHistorial(misionFinal);
+  registrarLog(misionFinal);
+
+  return {misionFinal, dvReqAjustado, oxigenoDisponible, razones, eventInfo, crisis, launchCheck, dvReq};
+}
+
+/* =========================================================
+   LoggerService.java
+   ========================================================= */
+
+function registrarLog(mision){
+  const destino = getDestino(mision.destinoId);
+  const vehiculo = getVehiculo(mision.vehiculoId);
+  const fromDestino = getDestino(mision.fromId);
+  const timestamp = new Date().toLocaleString('es-ES');
+  const estado = mision.exitosa ? "✅ EXITOSA" : "❌ FALLIDA";
+
+  let entry = "========================================\n";
+  entry += `📅 ${timestamp}\n`;
+  entry += `🚀 Misión: ${mision.nombre}\n`;
+  entry += `📍 Origen: ${fromDestino ? fromDestino.nombre : "Tierra"}\n`;
+  entry += `📍 Destino: ${destino.nombre}\n`;
+  entry += `🛸 Vehículo: ${vehiculo.nombre}\n`;
+  entry += `📦 Carga: ${mision.carga} toneladas\n`;
+  entry += `👨‍🚀 Tripulada: ${mision.tripulada ? "SI" : "NO"}\n`;
+  entry += `📊 Delta-V: ${mision.dvTotal.toFixed(2)} m/s\n`;
+  entry += `📊 Delta-V requerido: ${(mision.dvReqEffective || mision.dvReqBase || 0).toFixed(2)} m/s (${Math.round((mision.dvMultiplier || 1) * 100)}% del base)\n`;
+  entry += `🎯 Estado: ${estado}\n`;
+  if(mision.mensajeEvento !== "Ninguno"){
+    entry += `⚡ Evento: ${mision.mensajeEvento}\n`;
+  }
+  entry += "========================================";
+
+  state.log.unshift(entry);
+  try{ localStorage.setItem('simulador_log', JSON.stringify(state.log)); }catch(e){}
+}
+
+function cargarLogDeStorage(){
+  try{
+    const raw = localStorage.getItem('simulador_log');
+    if(raw) state.log = JSON.parse(raw);
+  }catch(e){}
+}
+
+/* =========================================================
+   ColoniaService.java
+   ========================================================= */
+
+function construirModulo(destinoId, tipoId){
+  const c = getColonia(destinoId);
+  const tipo = TIPOS_MODULO.find(t => t.id === Number(tipoId));
+
+  if(c.recursos >= tipo.costoRecursos){
+    c.recursos = clamp0(c.recursos - tipo.costoRecursos);
+    if(tipo.id === 1) c.habitats++;
+    else if(tipo.id === 2) c.invernaderos++;
+    else if(tipo.id === 3) c.panelesSolares++;
+    else if(tipo.id === 4) c.plantasOxigeno++;
+
+    let n;
+    if(tipo.id === 1) n = c.habitats * 10;
+    else n = Math.floor(c.poblacion * tipo.produccion);
+
+    const mensaje = tipo.mensajeConstruccion.replace('%d', n);
+    return {success:true, mensaje, tipo};
+  }
+  return {success:false, faltante: tipo.costoRecursos - c.recursos, tipo};
+}
+
+/* =========================================================
+   PersistenciaService.java
+   ========================================================= */
+
+function guardarPartida(){
+  try{
+    const data = {
+      dias: state.diasTranscurridos,
+      colonias: state.colonias,
+      historial: state.historial
+    };
+    localStorage.setItem('simulador_save', JSON.stringify(data));
+    return {success:true};
+  }catch(e){
+    return {success:false, error: String(e)};
+  }
+}
+
+function cargarPartida(){
+  try{
+    const raw = localStorage.getItem('simulador_save');
+    if(!raw) return {success:false, notFound:true};
+    const data = JSON.parse(raw);
+    state.diasTranscurridos = data.dias;
+    state.colonias = data.colonias;
+    state.historial = data.historial;
+    return {success:true, dias:data.dias};
+  }catch(e){
+    return {success:false, error: String(e)};
+  }
+}
+
+/* =========================================================
+   MAP
+   ========================================================= */
+
+let mapCanvas, mapCtx, mapAnimationId, mapInitialized = false;
+
+function initSolarMap() {
+  const container = document.getElementById('solar-map-container');
+  if (!container) return;
+  mapCanvas = document.getElementById('solar-map');
+  if (!mapCanvas) return;
+  mapCtx = mapCanvas.getContext('2d');
+  resizeMap();
+  window.addEventListener('resize', resizeMap);
+  mapCanvas.addEventListener('mousedown', startDrag);
+  mapCanvas.addEventListener('mousemove', moveDrag);
+  mapCanvas.addEventListener('mouseup', endDrag);
+  mapCanvas.addEventListener('mouseleave', endDrag);
+  mapCanvas.addEventListener('wheel', onWheel, { passive: false });
+  mapCanvas.addEventListener('click', onMapClick);
+  mapCanvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+  mapCanvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+  mapCanvas.addEventListener('touchend', handleTouchEnd, { passive: false });
+  mapInitialized = true;
+  startMapAnimation();
+}
+
+function resizeMap() {
+  if (!mapCanvas) return;
+  const rect = mapCanvas.parentElement.getBoundingClientRect();
+  mapCanvas.width = rect.width;
+  mapCanvas.height = 600;
+}
+
+let lastTouchDist = 0;
+
+function handleTouchStart(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  if (touch) {
+    const rect = mapCanvas.getBoundingClientRect();
+    state.isDragging = true;
+    state.dragStartX = touch.clientX - rect.left;
+    state.dragStartY = touch.clientY - rect.top;
+  }
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastTouchDist = Math.sqrt(dx*dx + dy*dy);
+  }
+}
+
+function handleTouchMove(e) {
+  e.preventDefault();
+  if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const delta = dist - lastTouchDist;
+    state.mapZoom = Math.max(0.2, Math.min(3, state.mapZoom + delta * 0.01));
+    lastTouchDist = dist;
+  } else if (state.isDragging && e.touches.length === 1) {
+    const touch = e.touches[0];
+    const rect = mapCanvas.getBoundingClientRect();
+    const x = touch.clientX - rect.left;
+    const y = touch.clientY - rect.top;
+    state.mapOffsetX += x - state.dragStartX;
+    state.mapOffsetY += y - state.dragStartY;
+    state.dragStartX = x;
+    state.dragStartY = y;
+  }
+}
+
+function handleTouchEnd(e) { state.isDragging = false; }
+
+function startDrag(e) {
+  const rect = mapCanvas.getBoundingClientRect();
+  state.isDragging = true;
+  state.dragStartX = e.clientX - rect.left;
+  state.dragStartY = e.clientY - rect.top;
+}
+
+function moveDrag(e) {
+  if (!state.isDragging) return;
+  const rect = mapCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  state.mapOffsetX += x - state.dragStartX;
+  state.mapOffsetY += y - state.dragStartY;
+  state.dragStartX = x;
+  state.dragStartY = y;
+}
+
+function endDrag() { state.isDragging = false; }
+
+function onWheel(e) {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? -0.05 : 0.05;
+  state.mapZoom = Math.max(0.2, Math.min(3, state.mapZoom + delta));
+}
+
+function onMapClick(e) {
+  if (state.isDragging) return;
+  const rect = mapCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const cx = mapCanvas.width / 2 + state.mapOffsetX;
+  const cy = mapCanvas.height / 2 + state.mapOffsetY;
+  
+  for (const destino of state.destinos) {
+    const pos = getCelestialPosition(destino.id, state.mapTime);
+    const px = cx + pos.x * state.mapZoom;
+    const py = cy + pos.y * state.mapZoom;
+    const size = (PLANET_SIZES[destino.id] || 8) * state.mapZoom;
+    const dist = Math.sqrt((x - px) ** 2 + (y - py) ** 2);
+    if (dist < size + 15) {
+      state.selectedDestinoId = destino.id;
+      showMapTooltip(e.clientX, e.clientY, destino);
+      return;
+    }
+  }
+}
+
+function showMapTooltip(x, y, destino) {
+  const tooltip = document.getElementById('map-tooltip');
+  if (!tooltip) return;
+  const c = getColonia(destino.id);
+  tooltip.style.display = 'block';
+  tooltip.style.left = Math.min(x + 10, window.innerWidth - 200) + 'px';
+  tooltip.style.top = Math.min(y - 10, window.innerHeight - 150) + 'px';
+  tooltip.innerHTML = `
+    <div class="name">${destino.nombre}</div>
+    <div class="info">Población: ${c.poblacion} astronautas</div>
+    <div class="info">Recursos: ${c.recursos.toFixed(2)} t</div>
+    <div class="info">Módulos: ${c.habitats + c.invernaderos + c.panelesSolares + c.plantasOxigeno}</div>
+    <div class="info">Tipo: ${destino.type || 'Desconocido'}</div>
+  `;
+  setTimeout(() => { tooltip.style.display = 'none'; }, 4000);
+}
+
+function updateActiveMissions(deltaTime) {
+  const speed = state.mapTimeSpeed;
+  for (const mission of state.activeMissions) {
+    if (mission.completed) continue;
+    mission.elapsed += deltaTime * speed * 0.05;
+    mission.progress = Math.min(1, mission.elapsed / (mission.totalTime || 1));
+    if (mission.progress >= 1) {
+      mission.completed = true;
+      const destino = getDestino(mission.toId);
+      if (destino) {
+        const c = getColonia(destino.id);
+        c.poblacion += mission.tripulada ? 2 : 0;
+        updateDsky();
+      }
+    }
+  }
+  state.activeMissions = state.activeMissions.filter(m => !m.completed || m.elapsed < 9999);
+}
+
+function drawSolarMap() {
+  if (!mapCtx || !mapCanvas) return;
+  const ctx = mapCtx;
+  const w = mapCanvas.width;
+  const h = mapCanvas.height;
+  
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, w, h);
+  
+  // Stars
+  for (let i = 0; i < 400; i++) {
+    const sx = ((i * 7919 + 12345) % w);
+    const sy = ((i * 6271 + 54321) % h);
+    const brightness = 0.2 + ((i * 137) % 80) / 100;
+    const size = 0.5 + ((i * 73) % 3) / 2;
+    ctx.fillStyle = `rgba(255,255,255,${brightness * 0.6})`;
+    ctx.fillRect(sx, sy, size, size);
+  }
+  
+  const cx = w / 2 + state.mapOffsetX;
+  const cy = h / 2 + state.mapOffsetY;
+  const zoom = state.mapZoom;
+  
+  // Kuiper Belt
+  const kuiper = generateKuiperBelt(state.mapTime);
+  for (const k of kuiper) {
+    const kx = cx + k.x * zoom;
+    const ky = cy + k.y * zoom;
+    if (kx > 0 && kx < w && ky > 0 && ky < h) {
+      ctx.fillStyle = `rgba(150,150,200,${k.brightness * 0.3})`;
+      ctx.beginPath();
+      ctx.arc(kx, ky, Math.max(0.3, k.size * zoom * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  
+  // Asteroid Belt
+  const asteroids = generateAsteroidBelt(state.mapTime);
+  for (const ast of asteroids) {
+    const ax = cx + ast.x * zoom;
+    const ay = cy + ast.y * zoom;
+    if (ax > 0 && ax < w && ay > 0 && ay < h) {
+      ctx.fillStyle = `rgba(150,150,150,${ast.brightness * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(ax, ay, Math.max(0.5, ast.size * zoom * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  
+  // Orbits - all in Spanish names
+  const planetNames = ['mercurio', 'venus', 'tierra', 'marte', 'ceres', 'jupiter', 'saturno', 'urano', 'neptuno', 'pluton'];
+  for (const name of planetNames) {
+    const data = SOLAR_ORBITS[name];
+    if (!data) continue;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, data.dist * zoom, data.dist * zoom * 0.6, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  
+  // Sun
+  const sunGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, 35 * zoom);
+  sunGrad.addColorStop(0, '#fff8e0');
+  sunGrad.addColorStop(0.2, '#fdb813');
+  sunGrad.addColorStop(1, 'rgba(253,184,19,0)');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 35 * zoom, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 14 * zoom, 0, Math.PI * 2);
+  ctx.fillStyle = '#fdb813';
+  ctx.fill();
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 60 * zoom);
+  glow.addColorStop(0, 'rgba(253,184,19,0.08)');
+  glow.addColorStop(1, 'rgba(253,184,19,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 60 * zoom, 0, Math.PI * 2);
+  ctx.fill();
+  
+  // Planets - all with Spanish labels
+  for (const name of planetNames) {
+    const data = SOLAR_ORBITS[name];
+    if (!data) continue;
+    const pos = getPlanetPosition(name, state.mapTime);
+    const px = cx + pos.x * zoom;
+    const py = cy + pos.y * zoom;
+    const size = data.size * zoom;
+    const color = data.color;
+    if (px < -50 || px > w + 50 || py < -50 || py > h + 50) continue;
+    
+    const grad = ctx.createRadialGradient(px, py, 0, px, py, size * 2.5);
+    grad.addColorStop(0, color + '40');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px, py, size * 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.arc(px, py, size, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.arc(px - size * 0.25, py - size * 0.25, size * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.15)';
+    ctx.fill();
+    
+    // Spanish label with proper capitalization
+    const labelMap = {
+      'mercurio': 'Mercurio', 'venus': 'Venus', 'tierra': 'Tierra',
+      'marte': 'Marte', 'ceres': 'Ceres', 'jupiter': 'Júpiter',
+      'saturno': 'Saturno', 'urano': 'Urano', 'neptuno': 'Neptuno',
+      'pluton': 'Plutón'
+    };
+    const label = labelMap[name] || name.charAt(0).toUpperCase() + name.slice(1);
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = `${Math.max(7, 9 * zoom)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, px, py + size + 12 * zoom);
+    
+    // Check for colonies
+    let foundDestino = null;
+    for (const d of state.destinos) {
+      if (d.nombre.toLowerCase().includes(name) || 
+          (name === 'tierra' && d.id === 1) ||
+          (name === 'marte' && d.id === 3) ||
+          (name === 'ceres' && d.id === 10)) {
+        foundDestino = d;
+        break;
+      }
+    }
+    if (foundDestino) {
+      const c = getColonia(foundDestino.id);
+      if (c.poblacion > 0) {
+        ctx.fillStyle = '#6fcf97';
+        ctx.font = `${Math.max(8, 12 * zoom)}px sans-serif`;
+        ctx.fillText('🏠', px, py - size - 6 * zoom);
+      }
+    }
+  }
+  
+  // Moons
+  for (const [parent, system] of Object.entries(MOON_SYSTEMS)) {
+    for (const moon of system.moons) {
+      const pos = getMoonPosition(moon.id, parent, state.mapTime);
+      const px = cx + pos.x * zoom;
+      const py = cy + pos.y * zoom;
+      const size = moon.size * zoom;
+      const color = moon.color;
+      if (px < -50 || px > w + 50 || py < -50 || py > h + 50) continue;
+      
+      const parentPos = getPlanetPosition(parent, state.mapTime);
+      const ppx = cx + parentPos.x * zoom;
+      const ppy = cy + parentPos.y * zoom;
+      ctx.beginPath();
+      ctx.ellipse(ppx, ppy, moon.orbitRadius * zoom, moon.orbitRadius * zoom * 0.6, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+      
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, size * 2);
+      grad.addColorStop(0, color + '40');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, size * 2, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.beginPath();
+      ctx.arc(px, py, size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.font = `${Math.max(6, 8 * zoom)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(moon.name, px, py + size + 10 * zoom);
+    }
+  }
+  
+  // Missions
+  for (const mission of state.activeMissions) {
+    if (mission.completed) continue;
+    const fromPos = getCelestialPosition(mission.fromId, state.mapTime);
+    const toPos = getCelestialPosition(mission.toId, state.mapTime);
+    const fx = cx + fromPos.x * zoom;
+    const fy = cy + fromPos.y * zoom;
+    const tx = cx + toPos.x * zoom;
+    const ty = cy + toPos.y * zoom;
+    const progress = mission.progress;
+    const t = progress;
+    const shipX = fx + (tx - fx) * t + (fy - ty) * 0.2 * Math.sin(t * Math.PI);
+    const shipY = fy + (ty - fy) * t + (tx - fx) * 0.2 * Math.sin(t * Math.PI);
+    
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    const steps = 30;
+    for (let i = 0; i <= steps; i++) {
+      const p = i / steps;
+      const x = fx + (tx - fx) * p + (fy - ty) * 0.2 * Math.sin(p * Math.PI);
+      const y = fy + (ty - fy) * p + (tx - fx) * 0.2 * Math.sin(p * Math.PI);
+      ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(255,176,0,${0.2 + progress * 0.3})`;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    const shipSize = 4 * zoom;
+    ctx.shadowColor = 'rgba(255,176,0,0.6)';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(shipX, shipY, shipSize, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffb000';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    
+    for (let i = 0; i < 15; i++) {
+      const trailProgress = Math.max(0, progress - i * 0.01);
+      const p = trailProgress;
+      const tx2 = fx + (tx - fx) * p + (fy - ty) * 0.2 * Math.sin(p * Math.PI);
+      const ty2 = fy + (ty - fy) * p + (tx - fx) * 0.2 * Math.sin(p * Math.PI);
+      const alpha = (1 - i / 15) * 0.3;
+      ctx.beginPath();
+      ctx.arc(cx + tx2, cy + ty2, shipSize * (1 - i / 15) * 0.8, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,176,0,${alpha})`;
+      ctx.fill();
+    }
+  }
+  
+  updateShipStatus();
+}
+
+function updateShipStatus() {
+  const statusEl = document.getElementById('ship-status');
+  if (!statusEl) return;
+  const active = state.activeMissions.filter(m => !m.completed);
+  if (active.length === 0) {
+    statusEl.innerHTML = `
+      <div class="status-row"><span class="ship-name">🚀 No hay misiones activas</span></div>
+      <div class="status-row"><span style="color:var(--text-faint)">Planifica una misión para verla aquí</span></div>
+    `;
+    return;
+  }
+  let html = '';
+  for (const mission of active) {
+    const destino = getDestino(mission.toId);
+    const fromDestino = getDestino(mission.fromId);
+    html += `
+      <div class="status-row"><span class="ship-name">🚀 ${mission.name}</span></div>
+      <div class="status-row">
+        <span>${fromDestino ? fromDestino.nombre : 'Tierra'} → ${destino ? destino.nombre : '...'}</span>
+        <span>${Math.round(mission.progress * 100)}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="fill" style="width:${mission.progress * 100}%;"></div>
+      </div>
+    `;
+  }
+  statusEl.innerHTML = html;
+}
+
+function startMapAnimation() {
+  let lastTime = 0;
+  function animate(time) {
+    const delta = lastTime ? (time - lastTime) / 1000 : 0.016;
+    lastTime = time;
+    state.mapTime += delta * state.mapTimeSpeed * 0.05;
+    updateActiveMissions(delta);
+    drawSolarMap();
+    mapAnimationId = requestAnimationFrame(animate);
+  }
+  mapAnimationId = requestAnimationFrame(animate);
+}
+
+function setMapSpeed(speed) {
+  state.mapTimeSpeed = speed;
+  const display = document.getElementById('time-display');
+  if (display) {
+    const labels = {0: '⏸', 0.5: '0.5×', 1: '1×', 2: '2×', 5: '5×', 10: '10×'};
+    display.textContent = labels[speed] || `${speed}×`;
+  }
+  document.querySelectorAll('.map-controls button').forEach(btn => {
+    btn.classList.toggle('active', parseFloat(btn.textContent.replace('×', '')) === speed);
+  });
+}
+
+/* =========================================================
+   UI — NAV / ROUTER
+   ========================================================= */
+
+const NAV = [
+  {id:'vehiculos', num:'01', label:'Vehículos'},
+  {id:'destinos', num:'02', label:'Destinos'},
+  {id:'planificar', num:'03', label:'Planificar Misión'},
+  {id:'simular', num:'04', label:'Simular Misión'},
+  {id:'historial', num:'05', label:'Historial'},
+  {id:'colonias', num:'06', label:'Colonias'},
+  {id:'construir', num:'07', label:'Construir Módulo'},
+  {id:'partida', num:'08', label:'Partida'},
+  {id:'log', num:'09', label:'Log de Misiones'},
+  {id:'mapa', num:'10', label:'Mapa Estelar'},
+  {id:'resumen', num:'11', label:'Resumen'}
+];
+
+let currentSection = 'vehiculos';
+let selectedHistorialIdx = null;
+let selectedModuloTipo = null;
+let simularUsarNueva = false;
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function nl2br(s){ return esc(s).replace(/\n/g, '<br>'); }
+
+function updateDsky(){
+  const idx = NAV.findIndex(n => n.id === currentSection);
+  document.getElementById('dsky-prog').textContent = NAV[idx] ? NAV[idx].num : '--';
+  document.getElementById('dsky-dia').textContent = String(state.diasTranscurridos).padStart(4,'0');
+  let pop = 0;
+  Object.values(state.colonias).forEach(c => pop += c.poblacion);
+  document.getElementById('dsky-pop').textContent = String(pop).padStart(4,'0');
+}
+
+function renderNav(){
+  const kp = document.getElementById('keypad');
+  kp.innerHTML = NAV.map(n => `
+    <button data-nav="${n.id}" class="${n.id===currentSection?'active':''}">
+      <span class="num">${n.num}</span> ${esc(n.label)}
+    </button>
+  `).join('');
+  kp.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentSection = btn.getAttribute('data-nav');
+      selectedHistorialIdx = null;
+      simularUsarNueva = false;
+      render();
+    });
+  });
+}
+
+function goTo(section){
+  currentSection = section;
+  render();
+}
+
+function render(){
+  renderNav();
+  updateDsky();
+  const panel = document.getElementById('panel-content');
+  switch(currentSection){
+    case 'vehiculos': panel.innerHTML = renderVehiculos(); break;
+    case 'destinos': panel.innerHTML = renderDestinos(); attachDestinoCardHandlers(); break;
+    case 'planificar': panel.innerHTML = renderPlanificar(); attachPlanificarHandlers(); break;
+    case 'simular': panel.innerHTML = renderSimular(); attachSimularHandlers(); break;
+    case 'historial': panel.innerHTML = renderHistorial(); attachHistorialHandlers(); break;
+    case 'colonias': panel.innerHTML = renderColonias(false); break;
+    case 'construir': panel.innerHTML = renderConstruir(); attachConstruirHandlers(); break;
+    case 'partida': panel.innerHTML = renderPartida(); attachPartidaHandlers(); break;
+    case 'log': panel.innerHTML = renderLog(); break;
+    case 'mapa': panel.innerHTML = renderMapa(); initSolarMap(); break;
+    case 'resumen': panel.innerHTML = renderColonias(true); break;
+  }
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+/* ---------- RENDER FUNCTIONS ---------- */
+
+function renderVehiculos(){
+  const cards = state.vehiculos.map(v => `
+    <div class="card">
+      <img class="card-image" src="${VEHICLE_IMAGES[v.id]}" alt="${esc(v.nombre)}" loading="lazy" onerror="this.style.display='none'">
+      <h3>${esc(v.nombre)} <span class="idchip">V${v.id}</span></h3>
+      <div class="note">${nl2br(v.descripcion)}</div>
+      <hr class="rule">
+      <div class="spec-line"><span>Isp etapa 1 / etapa 2</span><b class="mono">${v.isp1} / ${v.isp2} s</b></div>
+      <div class="spec-line"><span>Combustible (t1 + t2)</span><b class="mono">${v.combustible1} + ${v.combustible2} t</b></div>
+      <div class="spec-line"><span>Masa seca (t1 + t2)</span><b class="mono">${v.masaSeca1} + ${v.masaSeca2} t</b></div>
+      <div class="spec-line"><span>Capacidad de carga</span><b class="mono">${v.capacidadCarga} t</b></div>
+      <div class="spec-line"><span>Capacidad de oxígeno</span><b class="mono">${v.capacidadOxigeno} kg</b></div>
+      <div class="spec-line"><span>Misión tripulada</span><b>${v.permitidoTripulacion ? '<span class="badge ok">SI</span>' : '<span class="badge no">NO</span>'}</b></div>
+      <div class="spec-line"><span>Requisitos</span><b>${v.requiredPop > 0 ? `👨‍🚀${v.requiredPop} ` : ''}${v.requiredResources > 0 ? `📦${v.requiredResources}t ` : ''}${v.requiredModules > 0 ? `🔧${v.requiredModules} ` : ''}${v.requiredPop === 0 && v.requiredResources === 0 && v.requiredModules === 0 ? '✅ Sin requisitos' : ''}</b></div>
+      <div class="note">Nota: ${esc(v.nota)}</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="panel-title">Vehículos Espaciales <span class="tag">FLOTA</span></div>
+    <p class="panel-sub">Cada vehículo tiene requisitos mínimos para ser construido/operado desde una colonia.</p>
+    <div class="grid">${cards}</div>
+  `;
+}
+
+function renderDestinos(){
+  const cards = state.destinos.map(d => `
+    <div class="card clickable" data-destino="${d.id}">
+      <img class="card-image" src="${DESTINATION_IMAGES[d.id]}" alt="${esc(d.nombre)}" loading="lazy" onerror="this.style.display='none'">
+      <h3>${esc(d.nombre)} <span class="idchip">D${d.id}</span></h3>
+      <div class="spec-line"><span>Delta-V base</span><b class="mono">${d.dvReq} m/s</b></div>
+      <div class="spec-line"><span>Tiempo de viaje</span><b class="mono">${d.tiempoViaje} días</b></div>
+      <div class="spec-line"><span>Costo de lanzamiento</span><b class="mono">${d.baseLaunchCost || 0} t recursos</b></div>
+      <div class="spec-line"><span>Dificultad</span><b>${'★'.repeat(d.dificultad)}${'☆'.repeat(5-d.dificultad)}</b></div>
+      <div class="note">Toca para ver detalles completos</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="panel-title">Destinos Espaciales <span class="tag">MAPA</span></div>
+    <p class="panel-sub">Cada destino tiene un costo de lanzamiento en recursos para enviar misiones desde allí.</p>
+    <div class="grid">${cards}</div>
+    <div id="destino-detalle" style="margin-top:18px;"></div>
+  `;
+}
+
+function attachDestinoCardHandlers(){
+  document.querySelectorAll('[data-destino]').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      const d = getDestino(card.getAttribute('data-destino'));
+      document.querySelectorAll('[data-destino]').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      document.getElementById('destino-detalle').innerHTML = renderDestinoDetalle(d);
+    });
+  });
+}
+
+function renderDestinoDetalle(d){
+  const atmosferaTxt = d.atmosfera > 0.05 ? `Presente (${d.atmosfera} bar)` : 'Muy delgada o inexistente';
+  const c = getColonia(d.id);
+  return `
+    <div class="readout">
+      <div class="section-label">${esc(d.nombre)}</div>
+      <div class="row"><span>Delta-V base</span><span>${d.dvReq} m/s</span></div>
+      <div class="row"><span>Tiempo de viaje</span><span>${d.tiempoViaje} días</span></div>
+      <div class="row"><span>Costo de lanzamiento</span><span>${d.baseLaunchCost || 0} t recursos</span></div>
+      <div class="section-label">Características</div>
+      <div class="row"><span>Gravedad</span><span>${d.gravedad} g</span></div>
+      <div class="row"><span>Atmósfera</span><span>${atmosferaTxt}</span></div>
+      <div class="row"><span>Recursos locales</span><span>${esc(d.recursosLocales)}</span></div>
+      <div class="row"><span>Peligros</span><span>${esc(d.peligros)}</span></div>
+      <div class="section-label">Estado de la colonia</div>
+      <div class="row"><span>Población</span><span>${c.poblacion} astronautas</span></div>
+      <div class="row"><span>Recursos</span><span>${c.recursos.toFixed(2)} t</span></div>
+      <div class="row"><span>Módulos totales</span><span>${c.habitats + c.invernaderos + c.panelesSolares + c.plantasOxigeno}</span></div>
+    </div>
+  `;
+}
+
+function renderPlanificar(){
+  const destinoOpts = state.destinos.map(d => `<option value="${d.id}">${d.id}. ${esc(d.nombre)}</option>`).join('');
+  const vehiculoOpts = state.vehiculos.map(v => `<option value="${v.id}">${v.id}. ${esc(v.nombre)}</option>`).join('');
+  const fromOpts = state.destinos.map(d => {
+    const c = getColonia(d.id);
+    const hasColony = c.poblacion > 0 || d.id === 1;
+    return `<option value="${d.id}" ${d.id === 1 ? 'selected' : ''} ${!hasColony ? 'disabled style="color:var(--text-faint);"' : ''}>${d.id === 1 ? '🌍 ' : ''}${esc(d.nombre)} ${!hasColony ? '(sin colonia)' : ''}</option>`;
+  }).join('');
+
+  let planificadaBlock = '';
+  if(state.misionPlanificada){
+    const m = state.misionPlanificada;
+    const destino = getDestino(m.destinoId);
+    const vehiculo = getVehiculo(m.vehiculoId);
+    const fromDest = getDestino(m.fromId);
+    planificadaBlock = `
+      <hr class="rule">
+      <div class="panel-sub" style="margin-bottom:8px;">Planificación guardada:</div>
+      <div class="readout">
+        <div class="row"><span>Misión</span><span>${esc(m.nombre)}</span></div>
+        <div class="row"><span>Origen</span><span>${fromDest ? fromDest.nombre : 'Tierra'}</span></div>
+        <div class="row"><span>Destino</span><span>${esc(destino.nombre)}</span></div>
+        <div class="row"><span>Vehículo</span><span>${esc(vehiculo.nombre)}</span></div>
+        <div class="row"><span>Carga</span><span>${m.carga} t</span></div>
+        <div class="row"><span>Tripulación</span><span>${m.tripulada ? 'Sí' : 'No'}</span></div>
+        <div class="row"><span>Delta-V disponible</span><span>${m.dvTotal.toFixed(2)} m/s</span></div>
+        <div class="row"><span>Delta-V requerido</span><span>${(m.dvReqEffective || m.dvReqBase || 0).toFixed(2)} m/s (${Math.round((m.dvMultiplier || 1) * 100)}% del base)</span></div>
+        <div class="row"><span>Viabilidad</span><span>${m.exitosa ? '<span class="badge ok">VIABLE</span>' : '<span class="badge no">NO VIABLE</span>'}</span></div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="panel-title">Planificación de Misión <span class="tag">PROG 03</span></div>
+    <p class="panel-sub">Selecciona origen (con colonia), destino, vehículo y carga. El delta-V se ajusta según el origen.</p>
+    <div id="planificar-warnings"></div>
+    <form id="form-planificar">
+      <div class="form-grid">
+        <div class="field">
+          <label>Nombre de la misión</label>
+          <input type="text" id="p-nombre" placeholder="Ej. Ícaro-7" required>
+        </div>
+        <div class="field">
+          <label>Origen (lanzamiento)</label>
+          <select id="p-from">${fromOpts}</select>
+          <div id="p-from-status" class="launch-site-status"></div>
+          <div id="p-dv-info" class="note" style="margin-top:4px;"></div>
+        </div>
+        <div class="field">
+          <label>Destino</label>
+          <select id="p-destino">${destinoOpts}</select>
+        </div>
+        <div class="field">
+          <label>Vehículo</label>
+          <select id="p-vehiculo">${vehiculoOpts}</select>
+        </div>
+        <div class="field">
+          <label>Masa de carga (toneladas)</label>
+          <input type="number" id="p-carga" min="0" step="0.1" value="10">
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px; max-width: 320px;">
+        <label>Tripulación</label>
+        <div class="switch-row">
+          <span class="switch-label">Misión tripulada</span>
+          <label class="rocker">
+            <input type="checkbox" id="p-tripulada">
+            <span class="track"></span>
+            <span class="knob"></span>
+          </label>
+          <span class="switch-state" id="p-tripulada-state">NO</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn">Guardar planificación</button>
+        ${state.misionPlanificada ? '<button type="button" class="btn ghost" id="p-limpiar">Borrar</button>' : ''}
+      </div>
+    </form>
+    ${planificadaBlock}
+  `;
+}
+
+function attachPlanificarHandlers(){
+  const chk = document.getElementById('p-tripulada');
+  const stateLbl = document.getElementById('p-tripulada-state');
+  chk.addEventListener('change', ()=>{ stateLbl.textContent = chk.checked ? 'SÍ' : 'NO'; });
+
+  function updateLaunchStatus() {
+    const fromId = Number(document.getElementById('p-from').value);
+    const vehId = Number(document.getElementById('p-vehiculo').value);
+    const destId = Number(document.getElementById('p-destino').value);
+    
+    const status = checkLaunchSite(fromId, vehId);
+    const el = document.getElementById('p-from-status');
+    if (status.ready) {
+      el.className = 'launch-site-status ready';
+      el.textContent = '✅ ' + status.reason;
+    } else {
+      el.className = 'launch-site-status not-ready';
+      el.textContent = '❌ ' + status.reason;
+    }
+    
+    // Show DV info
+    const destino = getDestino(destId);
+    const dvInfo = document.getElementById('p-dv-info');
+    if (destino) {
+      const dvCalc = calcularDVRequeridoDesdeOrigen(destino, fromId);
+      const savedPercent = Math.round((1 - dvCalc.multiplier) * 100);
+      dvInfo.textContent = `Delta-V: ${dvCalc.effective.toFixed(2)} m/s (${Math.round(dvCalc.multiplier * 100)}% del base) - Ahorro: ${savedPercent}% desde ${ORIGIN_DV_MULTIPLIERS[fromId]?.name || 'Tierra'}`;
+      dvInfo.style.color = savedPercent > 50 ? 'var(--green)' : savedPercent > 20 ? 'var(--amber)' : 'var(--text-faint)';
+    }
+  }
+
+  document.getElementById('p-from').addEventListener('change', updateLaunchStatus);
+  document.getElementById('p-vehiculo').addEventListener('change', updateLaunchStatus);
+  document.getElementById('p-destino').addEventListener('change', updateLaunchStatus);
+  setTimeout(updateLaunchStatus, 100);
+
+  document.getElementById('form-planificar').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const nombre = document.getElementById('p-nombre').value.trim() || 'Misión sin nombre';
+    const fromId = Number(document.getElementById('p-from').value);
+    const destinoId = Number(document.getElementById('p-destino').value);
+    const vehiculoId = Number(document.getElementById('p-vehiculo').value);
+    const carga = parseFloat(document.getElementById('p-carga').value) || 0;
+    const tripulada = document.getElementById('p-tripulada').checked;
+
+    const launchCheck = checkLaunchSite(fromId, vehiculoId);
+    if (!launchCheck.ready) {
+      document.getElementById('planificar-warnings').innerHTML = `
+        <div class="banner fail">🚫 ${esc(launchCheck.reason)}</div>
+        <div class="note">Construye más módulos, envía más colonos o acumula recursos en ${getDestino(fromId).nombre}.</div>
+      `;
+      return;
+    }
+
+    const {mision, warnings} = construirMision({nombre, destinoId, vehiculoId, carga, tripulada, fromId});
+    state.misionPlanificada = mision;
+
+    const warnHtml = warnings.map(w => `<div class="banner warn">⚠ ${esc(w)}</div>`).join('');
+    document.getElementById('planificar-warnings').innerHTML = warnHtml +
+      `<div class="banner ${mision.exitosa ? 'ok' : 'fail'}">${mision.exitosa ? '✅ Planificación viable' : '⚠ Revisa los parámetros'}</div>`;
+
+    render();
+    goTo('planificar');
+  });
+
+  const limpiar = document.getElementById('p-limpiar');
+  if(limpiar) limpiar.addEventListener('click', ()=>{ state.misionPlanificada = null; render(); });
+}
+
+function renderSimular(){
+  const destinoOpts = state.destinos.map(d=>`<option value="${d.id}">${d.id}. ${esc(d.nombre)}</option>`).join('');
+  const vehiculoOpts = state.vehiculos.map(v=>`<option value="${v.id}">${v.id}. ${esc(v.nombre)}</option>`).join('');
+  const fromOpts = state.destinos.map(d => {
+    const c = getColonia(d.id);
+    const hasColony = c.poblacion > 0 || d.id === 1;
+    return `<option value="${d.id}" ${d.id === 1 ? 'selected' : ''} ${!hasColony ? 'disabled style="color:var(--text-faint);"' : ''}>${d.id === 1 ? '🌍 ' : ''}${esc(d.nombre)} ${!hasColony ? '(sin colonia)' : ''}</option>`;
+  }).join('');
+
+  const nuevaForm = `
+    <form id="form-simular-nueva">
+      <div class="form-grid">
+        <div class="field">
+          <label>Nombre de la misión</label>
+          <input type="text" id="s-nombre" placeholder="Misión" value="Misión sin planificar">
+        </div>
+        <div class="field">
+          <label>Origen</label>
+          <select id="s-from">${fromOpts}</select>
+          <div id="s-from-status" class="launch-site-status"></div>
+          <div id="s-dv-info" class="note" style="margin-top:4px;"></div>
+        </div>
+        <div class="field">
+          <label>Destino</label>
+          <select id="s-destino">${destinoOpts}</select>
+        </div>
+        <div class="field">
+          <label>Vehículo</label>
+          <select id="s-vehiculo">${vehiculoOpts}</select>
+        </div>
+        <div class="field">
+          <label>Masa de carga (toneladas)</label>
+          <input type="number" id="s-carga" min="0" step="0.1" value="10">
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px; max-width: 320px;">
+        <label>Tripulación</label>
+        <div class="switch-row">
+          <span class="switch-label">Misión tripulada</span>
+          <label class="rocker">
+            <input type="checkbox" id="s-tripulada">
+            <span class="track"></span>
+            <span class="knob"></span>
+          </label>
+          <span class="switch-state" id="s-tripulada-state">NO</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="submit" class="btn">Ejecutar simulación</button>
+      </div>
+    </form>
+  `;
+
+  let top = '';
+  if(state.misionPlanificada && !simularUsarNueva){
+    const m = state.misionPlanificada;
+    const destino = getDestino(m.destinoId);
+    const vehiculo = getVehiculo(m.vehiculoId);
+    const fromDest = getDestino(m.fromId);
+    top = `
+      <p class="panel-sub">Planificación guardada:</p>
+      <div class="preview-grid">
+        <div class="preview-box">
+          <h4>Origen</h4>
+          <img class="preview-image" src="${DESTINATION_IMAGES[fromDest ? fromDest.id : 1]}" alt="${fromDest ? fromDest.nombre : 'Tierra'}" onerror="this.style.display='none'">
+          <span class="label">${fromDest ? fromDest.nombre : 'Tierra'}</span>
+        </div>
+        <div class="preview-box">
+          <h4>Destino</h4>
+          <img class="preview-image" src="${DESTINATION_IMAGES[destino.id]}" alt="${esc(destino.nombre)}" onerror="this.style.display='none'">
+          <span class="label">${esc(destino.nombre)}</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn" id="s-usar-planificada">Simular con esta planificación</button>
+        <button class="btn ghost" id="s-usar-nueva">Ingresar nuevos datos</button>
+      </div>
+      <div id="simular-resultado" style="margin-top:20px;"></div>
+    `;
+  } else {
+    top = `
+      <p class="panel-sub">${state.misionPlanificada ? 'Ingresa nuevos datos.' : 'Planifica una misión para simular.'}</p>
+      ${nuevaForm}
+      <div id="simular-resultado" style="margin-top:20px;"></div>
+    `;
+  }
+
+  return `
+    <div class="panel-title">Simulación de Misión <span class="tag">PROG 04</span></div>
+    ${top}
+  `;
+}
+
+function attachSimularHandlers(){
+  function updateSimLaunchStatus() {
+    const fromId = document.getElementById('s-from');
+    const vehId = document.getElementById('s-vehiculo');
+    const destId = document.getElementById('s-destino');
+    if (!fromId || !vehId || !destId) return;
+    
+    const status = checkLaunchSite(Number(fromId.value), Number(vehId.value));
+    const el = document.getElementById('s-from-status');
+    if (!el) return;
+    if (status.ready) {
+      el.className = 'launch-site-status ready';
+      el.textContent = '✅ ' + status.reason;
+    } else {
+      el.className = 'launch-site-status not-ready';
+      el.textContent = '❌ ' + status.reason;
+    }
+    
+    // Show DV info
+    const destino = getDestino(Number(destId.value));
+    const dvInfo = document.getElementById('s-dv-info');
+    if (destino) {
+      const dvCalc = calcularDVRequeridoDesdeOrigen(destino, Number(fromId.value));
+      const savedPercent = Math.round((1 - dvCalc.multiplier) * 100);
+      dvInfo.textContent = `Delta-V: ${dvCalc.effective.toFixed(2)} m/s (${Math.round(dvCalc.multiplier * 100)}% del base) - Ahorro: ${savedPercent}% desde ${ORIGIN_DV_MULTIPLIERS[Number(fromId.value)]?.name || 'Tierra'}`;
+      dvInfo.style.color = savedPercent > 50 ? 'var(--green)' : savedPercent > 20 ? 'var(--amber)' : 'var(--text-faint)';
+    }
+  }
+
+  const sFrom = document.getElementById('s-from');
+  const sVeh = document.getElementById('s-vehiculo');
+  const sDest = document.getElementById('s-destino');
+  if (sFrom) sFrom.addEventListener('change', updateSimLaunchStatus);
+  if (sVeh) sVeh.addEventListener('change', updateSimLaunchStatus);
+  if (sDest) sDest.addEventListener('change', updateSimLaunchStatus);
+  setTimeout(updateSimLaunchStatus, 200);
+
+  const usarPlanificada = document.getElementById('s-usar-planificada');
+  if(usarPlanificada){
+    usarPlanificada.addEventListener('click', ()=>{
+      const resultado = ejecutarSimulacion(state.misionPlanificada);
+      mostrarResultadoSimulacion(resultado);
+    });
+  }
+  const usarNueva = document.getElementById('s-usar-nueva');
+  if(usarNueva){
+    usarNueva.addEventListener('click', ()=>{ simularUsarNueva = true; render(); });
+  }
+
+  const chk = document.getElementById('s-tripulada');
+  if(chk){
+    const lbl = document.getElementById('s-tripulada-state');
+    chk.addEventListener('change', ()=>{ lbl.textContent = chk.checked ? 'SÍ' : 'NO'; });
+  }
+
+  const formNueva = document.getElementById('form-simular-nueva');
+  if(formNueva){
+    formNueva.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const nombre = document.getElementById('s-nombre').value.trim() || 'Misión sin planificar';
+      const fromId = Number(document.getElementById('s-from').value);
+      const destinoId = Number(document.getElementById('s-destino').value);
+      const vehiculoId = Number(document.getElementById('s-vehiculo').value);
+      const carga = parseFloat(document.getElementById('s-carga').value) || 0;
+      let tripulada = document.getElementById('s-tripulada').checked;
+
+      const launchCheck = checkLaunchSite(fromId, vehiculoId);
+      if (!launchCheck.ready) {
+        document.getElementById('simular-resultado').innerHTML = `
+          <div class="banner fail">🚫 ${esc(launchCheck.reason)}</div>
+          <div class="note">Construye más módulos, envía más colonos o acumula recursos en ${getDestino(fromId).nombre}.</div>
+        `;
+        return;
+      }
+
+      const vehiculo = getVehiculo(vehiculoId);
+      let warning = '';
+      if(!vehiculo.permitidoTripulacion && tripulada){
+        warning = `<div class="banner warn">⚠ Este vehículo NO permite misiones tripuladas.</div>`;
+        tripulada = false;
+      }
+      const dvTotal = calcularDeltaV(vehiculo, carga, tripulada);
+      const destino = getDestino(destinoId);
+      const exitosa = validarMision(vehiculo, destino, carga, tripulada, dvTotal, fromId);
+      const misionBase = {nombre, destinoId: destino.id, vehiculoId: vehiculo.id, carga, tripulada, dvTotal, exitosa, mensajeEvento:'Ninguno', penalizacionDv:0, fromId};
+
+      const resultado = ejecutarSimulacion(misionBase);
+      mostrarResultadoSimulacion(resultado, warning);
+    });
+  }
+}
+
+function mostrarResultadoSimulacion(resultado, extraWarning){
+  const {misionFinal, dvReqAjustado, oxigenoDisponible, razones, eventInfo, crisis, launchCheck, dvReq} = resultado;
+  const destino = getDestino(misionFinal.destinoId);
+  const vehiculo = getVehiculo(misionFinal.vehiculoId);
+  const fromDest = getDestino(misionFinal.fromId);
+
+  let html = extraWarning || '';
+
+  if (!launchCheck || !launchCheck.ready) {
+    html += `<div class="banner fail">🚫 ${esc(launchCheck ? launchCheck.reason : 'Lanzamiento no autorizado')}</div>`;
+  }
+
+  if(eventInfo.show){
+    html += `
+      <div class="banner ${eventInfo.adjusted ? 'warn' : 'info'}">
+        ${eventInfo.adjusted ? '⚡ <b>Evento</b>' : 'Evento'}: ${esc(eventInfo.message)}
+        ${eventInfo.adjusted ? `<br>Delta-V requerido ajustado: <b>${dvReqAjustado.toFixed(2)} m/s</b>` : ''}
+      </div>
+    `;
+  }
+
+  crisis.forEach(msg => { html += `<div class="banner fail">🚨 ${esc(msg)}</div>`; });
+
+  const savedPercent = dvReq ? Math.round((1 - dvReq.multiplier) * 100) : 0;
+  html += `
+    <div class="readout">
+      <div class="section-label">Datos de la misión</div>
+      <div class="row"><span>Misión</span><span>${esc(misionFinal.nombre)}</span></div>
+      <div class="row"><span>Origen</span><span>${fromDest ? fromDest.nombre : 'Tierra'}</span></div>
+      <div class="row"><span>Destino</span><span>${esc(destino.nombre)}</span></div>
+      <div class="row"><span>Vehículo</span><span>${esc(vehiculo.nombre)}</span></div>
+      <div class="row"><span>Carga</span><span>${misionFinal.carga} t</span></div>
+      <div class="row"><span>Tripulación</span><span>${misionFinal.tripulada ? '2 astronautas' : 'No tripulada'}</span></div>
+      <div class="section-label">Requerimientos de Delta-V</div>
+      <div class="row"><span>Delta-V base</span><span>${(dvReq ? dvReq.base : 0).toFixed(2)} m/s</span></div>
+      <div class="row"><span>Multiplicador por origen</span><span>${Math.round((dvReq ? dvReq.multiplier : 1) * 100)}% (ahorro ${savedPercent}%)</span></div>
+      <div class="row"><span>Delta-V requerido</span><span>${dvReqAjustado.toFixed(2)} m/s</span></div>
+      <div class="row"><span>Delta-V disponible</span><span>${misionFinal.dvTotal.toFixed(2)} m/s</span></div>
+      <div class="row"><span>${misionFinal.dvTotal < dvReqAjustado ? 'Déficit' : 'Excedente'}</span><span>${Math.abs(misionFinal.dvTotal - dvReqAjustado).toFixed(2)} m/s</span></div>
+    </div>
+  `;
+
+  if(misionFinal.exitosa){
+    html += `
+      <div class="banner ok" style="margin-top:16px;">
+        <b>¡MISIÓN EXITOSA!</b><br>
+        🚀 Lanzamiento desde ${fromDest ? fromDest.nombre : 'Tierra'} → ${destino.nombre}<br>
+        📦 ${misionFinal.carga} t de recursos entregados<br>
+        ${misionFinal.tripulada ? '👨‍🚀 2 astronautas transportados' : ''}<br>
+        ⏱ Tiempo de viaje: ${destino.tiempoViaje} días<br>
+        💰 Ahorro de delta-V: ${savedPercent}%
+      </div>
+    `;
+  } else {
+    let recs = '';
+    if(misionFinal.dvTotal < dvReqAjustado){
+      recs += `<li>Reducir masa de carga o usar un vehículo más potente.</li>`;
+      recs += `<li>Lanzar desde un origen con menor gravedad (ej. Luna o Marte).</li>`;
+    }
+    if(misionFinal.carga > vehiculo.capacidadCarga){
+      recs += `<li>Reducir la masa de carga a ${vehiculo.capacidadCarga} t.</li>`;
+    }
+    if(misionFinal.tripulada && oxigenoDisponible < destino.oxReq){
+      recs += `<li>Aumentar reservas de oxígeno a ${destino.oxReq} kg.</li>`;
+    }
+    if(!launchCheck || !launchCheck.ready){
+      recs += '<li>Construye más módulos y acumula recursos en el origen.</li>';
+    }
+    html += `
+      <div class="banner fail" style="margin-top:16px;">
+        <b>MISIÓN NO VIABLE</b><br>Motivo: ${esc(razones.join(' ') || launchCheck ? launchCheck.reason : 'Error desconocido')}
+        <ul style="margin:8px 0 0 18px; padding:0;">${recs}</ul>
+      </div>
+    `;
+  }
+
+  document.getElementById('simular-resultado').innerHTML = html;
+}
+
+function renderHistorial(){
+  if(state.historial.length === 0){
+    return `
+      <div class="panel-title">Historial <span class="tag">PROG 05</span></div>
+      <div class="empty"><div class="glyph">🛰</div>No hay misiones en el historial.</div>
+    `;
+  }
+
+  let exitosas = 0, tripuladas = 0, dvSum = 0;
+  const rows = state.historial.map((m, i) => {
+    const destino = getDestino(m.destinoId);
+    const vehiculo = getVehiculo(m.vehiculoId);
+    const fromDest = getDestino(m.fromId);
+    if(m.exitosa) exitosas++;
+    if(m.tripulada) tripuladas++;
+    dvSum += m.dvTotal;
+    return `
+      <tr class="clickable" data-idx="${i}">
+        <td>#${i+1}</td>
+        <td>${esc(m.nombre)}</td>
+        <td>${fromDest ? fromDest.nombre : 'Tierra'}</td>
+        <td>${esc(destino.nombre)}</td>
+        <td>${esc(vehiculo.nombre)}</td>
+        <td>${m.tripulada ? 'Sí' : 'No'}</td>
+        <td>${m.exitosa ? '<span class="badge ok">EXITOSA</span>' : '<span class="badge no">FALLIDA</span>'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const dvProm = dvSum / state.historial.length;
+  const tasaExito = (exitosas * 100 / state.historial.length).toFixed(1);
+
+  let detalle = '';
+  if(selectedHistorialIdx !== null){
+    const m = state.historial[selectedHistorialIdx];
+    const destino = getDestino(m.destinoId);
+    const vehiculo = getVehiculo(m.vehiculoId);
+    const fromDest = getDestino(m.fromId);
+    detalle = `
+      <div class="panel-sub" style="margin-top:20px;">Detalles #${selectedHistorialIdx+1}</div>
+      <div class="readout">
+        <div class="row"><span>Nombre</span><span>${esc(m.nombre)}</span></div>
+        <div class="row"><span>Origen</span><span>${fromDest ? fromDest.nombre : 'Tierra'}</span></div>
+        <div class="row"><span>Destino</span><span>${esc(destino.nombre)}</span></div>
+        <div class="row"><span>Vehículo</span><span>${esc(vehiculo.nombre)}</span></div>
+        <div class="row"><span>Carga</span><span>${m.carga} t</span></div>
+        <div class="row"><span>Tripulación</span><span>${m.tripulada ? 'Sí' : 'No'}</span></div>
+        <div class="row"><span>Delta-V</span><span>${m.dvTotal.toFixed(2)} m/s</span></div>
+        <div class="row"><span>DV requerido</span><span>${(m.dvReqEffective || m.dvReqBase || 0).toFixed(2)} m/s</span></div>
+        <div class="row"><span>Estado</span><span>${m.exitosa ? 'EXITOSA' : 'FALLIDA'}</span></div>
+        ${m.mensajeEvento !== 'Ninguno' ? `<div class="row"><span>Evento</span><span>${esc(m.mensajeEvento)}</span></div>` : ''}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="panel-title">Historial de Misiones <span class="tag">PROG 05</span></div>
+    <p class="panel-sub">Últimas ${state.historial.length} misiones.</p>
+    <div class="stat-strip">
+      <div class="stat"><div class="n">${state.historial.length}</div><div class="l">Total</div></div>
+      <div class="stat"><div class="n">${exitosas}</div><div class="l">Exitosas</div></div>
+      <div class="stat"><div class="n">${tasaExito}%</div><div class="l">Tasa de éxito</div></div>
+      <div class="stat"><div class="n">${tripuladas}</div><div class="l">Tripuladas</div></div>
+      <div class="stat"><div class="n">${dvProm.toFixed(0)}</div><div class="l">Delta-V prom.</div></div>
+    </div>
+    <table class="data">
+      <thead><tr><th>#</th><th>Misión</th><th>Origen</th><th>Destino</th><th>Vehículo</th><th>Trip.</th><th>Estado</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    ${detalle}
+  `;
+}
+
+function attachHistorialHandlers(){
+  document.querySelectorAll('tr[data-idx]').forEach(row=>{
+    row.addEventListener('click', ()=>{
+      selectedHistorialIdx = Number(row.getAttribute('data-idx'));
+      render();
+    });
+  });
+}
+
+function renderColonias(esResumen){
+  let totalPoblacion = 0, totalRecursos = 0;
+  const cards = state.destinos.map(destino => {
+    const c = getColonia(destino.id);
+    totalPoblacion += c.poblacion;
+    totalRecursos += c.recursos;
+    const estado = estadoColonia(c);
+    const badgeClass = c.poblacion === 0 ? 'neutral' : (estado === 'AUTOSUFICIENTE' ? 'ok' : 'no');
+    const totalModulos = c.habitats + c.invernaderos + c.panelesSolares + c.plantasOxigeno;
+    return `
+      <div class="card">
+        <img class="card-image" src="${DESTINATION_IMAGES[destino.id]}" alt="${esc(destino.nombre)}" loading="lazy" onerror="this.style.display='none'">
+        <h3>${esc(destino.nombre)} <span class="badge ${badgeClass}">${esc(estado)}</span></h3>
+        <div class="spec-line"><span>Población</span><b class="mono">${c.poblacion} 🧑‍🚀</b></div>
+        <div class="spec-line"><span>Recursos</span><b class="mono">${c.recursos.toFixed(2)} t</b></div>
+        <div class="spec-line"><span>Módulos totales</span><b class="mono">${totalModulos} 🔧</b></div>
+        <div class="spec-line"><span>Comida</span><b class="mono">${c.comida.toFixed(2)} (${fmtAutonomia(autonomiaComida(c))} días)</b></div>
+        <div class="spec-line"><span>Oxígeno</span><b class="mono">${c.oxigeno.toFixed(2)} (${fmtAutonomia(autonomiaOxigeno(c))} días)</b></div>
+        <div class="spec-line"><span>Energía</span><b class="mono">${c.energia.toFixed(2)} (${fmtAutonomia(autonomiaEnergia(c))} días)</b></div>
+        <div class="spec-line"><span>Módulos</span><b>H:${c.habitats} I:${c.invernaderos} P:${c.panelesSolares} O2:${c.plantasOxigeno}</b></div>
+        <div class="spec-line"><span>Factor DV origen</span><b class="mono">${Math.round((ORIGIN_DV_MULTIPLIERS[destino.id]?.multiplier || 1) * 100)}%</b></div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="panel-title">${esResumen ? 'Resumen' : 'Colonias'} <span class="tag">${esResumen ? 'PROG 11' : 'PROG 06'}</span></div>
+    <p class="panel-sub">Días: <b class="mono" style="color:var(--amber)">${state.diasTranscurridos}</b></p>
+    <div class="grid">${cards}</div>
+    <div class="stat-strip">
+      <div class="stat"><div class="n">${totalPoblacion|0}</div><div class="l">Población total</div></div>
+      <div class="stat"><div class="n">${totalRecursos.toFixed(2)}</div><div class="l">Recursos totales (t)</div></div>
+    </div>
+  `;
+}
+
+function renderConstruir(){
+  const destinoOpts = state.destinos.map(d=>`<option value="${d.id}">${d.id}. ${esc(d.nombre)}</option>`).join('');
+  const moduleCards = TIPOS_MODULO.map(t => `
+    <div class="module-card ${selectedModuloTipo===t.id?'selected':''}" data-tipo="${t.id}">
+      <h4>${esc(t.nombre)}</h4>
+      <div class="cost">Costo: ${t.costoRecursos} t recursos</div>
+      <div class="prod">${t.id===1 ? '+10 capacidad' : t.id===2 ? '+50 comida/día' : t.id===3 ? '+20 energía/día' : '+10 oxígeno/día'}</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="panel-title">Construir Módulo <span class="tag">PROG 07</span></div>
+    <p class="panel-sub">Selecciona un destino y tipo de módulo.</p>
+    <div class="form-grid" style="max-width:420px; margin-bottom:18px;">
+      <div class="field">
+        <label>Destino</label>
+        <select id="c-destino">${destinoOpts}</select>
+      </div>
+    </div>
+    <div class="module-picker" id="module-picker">${moduleCards}</div>
+    <div id="construir-warnings" style="margin-top:16px;"></div>
+    <div class="btn-row">
+      <button class="btn" id="c-construir" ${selectedModuloTipo?'':'disabled'}>Construir</button>
+    </div>
+  `;
+}
+
+function attachConstruirHandlers(){
+  document.querySelectorAll('#module-picker .module-card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      selectedModuloTipo = Number(card.getAttribute('data-tipo'));
+      render();
+      goTo('construir');
+    });
+  });
+  const btn = document.getElementById('c-construir');
+  if(btn){
+    btn.addEventListener('click', ()=>{
+      const destinoId = document.getElementById('c-destino').value;
+      const resultado = construirModulo(destinoId, selectedModuloTipo);
+      const destino = getDestino(destinoId);
+      const warnBox = document.getElementById('construir-warnings');
+      if(resultado.success){
+        warnBox.innerHTML = `<div class="banner ok">✅ ${esc(resultado.tipo.nombre)} construido en ${esc(destino.nombre)}! ${esc(resultado.mensaje)}</div>`;
+      } else {
+        warnBox.innerHTML = `<div class="banner fail">⚠ Recursos insuficientes. Faltan ${resultado.faltante.toFixed(2)} t.</div>`;
+      }
+      updateDsky();
+    });
+  }
+}
+
+function renderPartida(){
+  return `
+    <div class="panel-title">Guardar / Cargar <span class="tag">PROG 08</span></div>
+    <p class="panel-sub">El progreso se guarda localmente en este navegador.</p>
+    <div class="btn-row">
+      <button class="btn" id="pa-guardar">Guardar partida</button>
+      <button class="btn ghost" id="pa-cargar">Cargar partida</button>
+    </div>
+    <div id="partida-status" style="margin-top:16px;"></div>
+  `;
+}
+
+function attachPartidaHandlers(){
+  document.getElementById('pa-guardar').addEventListener('click', ()=>{
+    const r = guardarPartida();
+    document.getElementById('partida-status').innerHTML = r.success
+      ? '<div class="banner ok">✅ Partida guardada.</div>'
+      : `<div class="banner fail">❌ Error: ${esc(r.error)}</div>`;
+  });
+  document.getElementById('pa-cargar').addEventListener('click', ()=>{
+    const r = cargarPartida();
+    const box = document.getElementById('partida-status');
+    if(r.success){
+      box.innerHTML = `<div class="banner ok">✅ Partida cargada. Días: ${r.dias}.</div>`;
+      updateDsky();
+    } else if(r.notFound){
+      box.innerHTML = '<div class="banner warn">No hay partida guardada.</div>';
+    } else {
+      box.innerHTML = `<div class="banner fail">❌ Error: ${esc(r.error)}</div>`;
+    }
+  });
+}
+
+function renderLog(){
+  if(state.log.length === 0){
+    return `
+      <div class="panel-title">Log <span class="tag">PROG 09</span></div>
+      <div class="empty"><div class="glyph">📭</div>No hay registros.</div>
+    `;
+  }
+  return `
+    <div class="panel-title">Log de Misiones <span class="tag">PROG 09</span></div>
+    <pre class="log">${esc(state.log.join('\n\n'))}</pre>
+  `;
+}
+
+function renderMapa(){
+  return `
+    <div class="panel-title">Mapa Estelar <span class="tag">PROG 10</span></div>
+    <p class="panel-sub">Sistema Solar completo en español. ¡Lanza misiones desde cualquier colonia con delta-V ajustado por gravedad!</p>
+    <div id="solar-map-container">
+      <canvas id="solar-map"></canvas>
+      <div class="map-controls">
+        <button onclick="setMapSpeed(0)">⏸</button>
+        <button onclick="setMapSpeed(0.5)">0.5×</button>
+        <button onclick="setMapSpeed(1)" class="active">1×</button>
+        <button onclick="setMapSpeed(2)">2×</button>
+        <button onclick="setMapSpeed(5)">5×</button>
+        <button onclick="setMapSpeed(10)">10×</button>
+        <span class="time-display" id="time-display">1×</span>
+      </div>
+      <div class="map-legend">
+        <span><span class="dot" style="background:#fdb813;"></span>Sol</span>
+        <span><span class="dot" style="background:#ffb000;"></span>Misión</span>
+        <span><span class="dot" style="background:#6fcf97;"></span>Colonia</span>
+        <span><span class="dot" style="background:#8b8b8b;"></span>Asteroides</span>
+        <span>🖱 Arrastra · Rueda zoom</span>
+      </div>
+      <div class="ship-status" id="ship-status">
+        <div class="status-row"><span class="ship-name">🚀 No hay misiones activas</span></div>
+      </div>
+      <div id="map-tooltip" class="map-tooltip"></div>
+    </div>
+    <div style="margin-top:16px;">
+      <p class="panel-sub">Misiones activas (${state.activeMissions.filter(m => !m.completed).length}):</p>
+      ${state.activeMissions.filter(m => !m.completed).length === 0 ? '<div class="note">No hay misiones en curso.</div>' : ''}
+      ${state.activeMissions.filter(m => !m.completed).map(m => {
+        const destino = getDestino(m.toId);
+        const fromDest = getDestino(m.fromId);
+        return `<div class="banner info" style="margin-bottom:4px;">🚀 ${m.name} (${fromDest ? fromDest.nombre : 'Tierra'} → ${destino ? destino.nombre : '...'}) ${Math.round(m.progress * 100)}%</div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* =========================================================
+   EXPOSE
+   ========================================================= */
+window.setMapSpeed = setMapSpeed;
+
+/* =========================================================
+   INIT
+   ========================================================= */
+cargarLogDeStorage();
+render();
+
+})();
+</script>
+</body>
+</html>
